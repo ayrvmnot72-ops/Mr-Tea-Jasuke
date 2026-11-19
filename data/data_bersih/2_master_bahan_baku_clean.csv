@@ -1,0 +1,16 @@
+id_bahan,nama_bahan,kategori,satuan,stok_awal_default,stok_min_waspada,stok_kritis,estimasi_harga_satuan_rp,sumber_data
+BHN-01,Daun Teh,Bahan Utama,gram,3000,800,350,45.0,Asli (Menu) + Asumsi Batas Stok
+BHN-02,Gula Pasir,Bahan Utama,gram,15000,4000,1500,18.0,Asli (Pengeluaran) + Asumsi Batas Stok
+BHN-03,Air Galon,Bahan Utama,ml,57000,19000,7600,0.37,Asli (Pengeluaran) + Asumsi Batas Stok
+BHN-04,Es Batu,Bahan Utama,gram,20000,6000,2500,3.0,Asli (Pengeluaran) + Asumsi Batas Stok
+BHN-05,Cup M,Kemasan,pcs,250,75,30,180.0,Asli (Log Bahan) + Asumsi Batas Stok
+BHN-06,Cup L (Jumbo),Kemasan,pcs,100,30,12,250.0,Asli (Log Bahan) + Asumsi Batas Stok
+BHN-07,Cup Jasuke,Kemasan,pcs,100,25,10,300.0,Asli (Log Bahan) + Asumsi Batas Stok
+BHN-08,Sedotan & Kresek,Kemasan,pcs,300,80,30,50.0,Asli (Log Bahan) + Asumsi Batas Stok
+BHN-09,Jagung Manis,Bahan Jasuke,gram,4000,1000,400,25.0,Asli (Menu) + Asumsi Batas Stok
+BHN-10,Keju Parut & Moza,Bahan Jasuke & Snack,gram,1500,400,150,95.0,Asli (Log Bahan) + Asumsi Batas Stok
+BHN-11,Susu Kental Manis,Bahan Varian,ml,3000,800,300,35.0,Asli (Log Bahan) + Asumsi Batas Stok
+BHN-12,Bubuk Varian (Milo/Nutrisari/Kopi/Matcha),Bahan Varian,gram,1500,400,150,110.0,Asli (Log Bahan) + Asumsi Batas Stok
+BHN-13,Pangsit Mentah,Bahan Snack,porsi,30,8,3,7500.0,Asli (Pengeluaran) + Asumsi Batas Stok
+BHN-14,Cilok,Bahan Snack,porsi,30,8,3,3000.0,Asli (Pengeluaran) + Asumsi Batas Stok
+BHN-15,Gas LPG,Operasional,gram,3000,900,400,7.67,Asli (Pengeluaran) + Asumsi Batas Stok
