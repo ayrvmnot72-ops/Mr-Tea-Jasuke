@@ -1,0 +1,99 @@
+# Sistem & autentikasi
+
+/health:
+  get:
+    tags: [System]
+    summary: Cek status server dan koneksi database Neon
+    security: []
+    responses:
+      '200':
+        description: Server dan database aktif
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        status:
+                          type: string
+                          example: healthy
+                        database:
+                          type: string
+                          example: connected
+                        timestamp:
+                          type: string
+                          format: date-time
+      '503':
+        description: Database tidak dapat dijangkau
+        content:
+          application/json:
+            schema:
+              $ref: '../components.yaml#/schemas/ErrorResponse'
+
+/auth/login:
+  post:
+    tags: [Auth]
+    summary: Login pengguna (OWNER / EMPLOYEE)
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [username, password]
+            properties:
+              username:
+                type: string
+                example: owner
+              password:
+                type: string
+                example: owner123
+    responses:
+      '200':
+        description: Login berhasil
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        token:
+                          type: string
+                        user:
+                          $ref: '../components.yaml#/schemas/User'
+      '400':
+        $ref: '../components.yaml#/responses/BadRequest'
+      '401':
+        description: Username atau password salah
+        content:
+          application/json:
+            schema:
+              $ref: '../components.yaml#/schemas/ErrorResponse'
+
+/auth/me:
+  get:
+    tags: [Auth]
+    summary: Profil user yang sedang login
+    responses:
+      '200':
+        description: Profil user aktif
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '../components.yaml#/schemas/User'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'

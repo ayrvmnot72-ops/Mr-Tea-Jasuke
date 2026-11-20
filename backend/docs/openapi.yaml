@@ -1,0 +1,118 @@
+openapi: 3.0.3
+info:
+  title: Mr. Tea & Jasuke REST API
+  version: 1.0.0
+  description: >
+    Kontrak API v1 antara Frontend React, Backend Express, dan layanan AI FastAPI (Tim A26-CS164).
+    Seluruh respons mengikuti amplop standar { success, message, data, errors }.
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local Development Server
+
+tags:
+  - name: System
+  - name: Auth
+  - name: Menu & Recipes
+  - name: Ingredients
+  - name: Orders (PoS)
+  - name: Stock
+  - name: Shifts & Recaps
+  - name: AI Proxy
+
+security:
+  - bearerAuth: []
+
+paths:
+  /health:
+    $ref: './paths/auth-system.yaml#/~1health'
+  /auth/login:
+    $ref: './paths/auth-system.yaml#/~1auth~1login'
+  /auth/me:
+    $ref: './paths/auth-system.yaml#/~1auth~1me'
+  /menu-items:
+    $ref: './paths/catalog.yaml#/~1menu-items'
+  /menu-items/{id}:
+    $ref: './paths/catalog.yaml#/~1menu-items~1{id}'
+  /menu-items/{id}/recipe:
+    $ref: './paths/catalog.yaml#/~1menu-items~1{id}~1recipe'
+  /ingredients:
+    $ref: './paths/catalog.yaml#/~1ingredients'
+  /ingredients/{id}:
+    $ref: './paths/catalog.yaml#/~1ingredients~1{id}'
+  /orders:
+    $ref: './paths/operations.yaml#/~1orders'
+  /orders/{id}:
+    $ref: './paths/operations.yaml#/~1orders~1{id}'
+  /stock:
+    $ref: './paths/operations.yaml#/~1stock'
+  /stock/low:
+    $ref: './paths/operations.yaml#/~1stock~1low'
+  /stock/incoming:
+    $ref: './paths/operations.yaml#/~1stock~1incoming'
+  /stock/movements:
+    $ref: './paths/operations.yaml#/~1stock~1movements'
+  /shifts/current:
+    $ref: './paths/operations.yaml#/~1shifts~1current'
+  /shifts/open:
+    $ref: './paths/operations.yaml#/~1shifts~1open'
+  /shifts/{id}/close:
+    $ref: './paths/operations.yaml#/~1shifts~1{id}~1close'
+  /shifts/{id}:
+    $ref: './paths/operations.yaml#/~1shifts~1{id}'
+  /recaps:
+    $ref: './paths/operations.yaml#/~1recaps'
+  /recaps/{date}:
+    $ref: './paths/operations.yaml#/~1recaps~1{date}'
+  /forecast:
+    $ref: './paths/ai.yaml#/~1forecast'
+  /forecast/history:
+    $ref: './paths/ai.yaml#/~1forecast~1history'
+  /chat:
+    $ref: './paths/ai.yaml#/~1chat'
+  /chat/history:
+    $ref: './paths/ai.yaml#/~1chat~1history'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: './components.yaml#/securitySchemes/bearerAuth'
+  schemas:
+    StandardResponse:
+      $ref: './components.yaml#/schemas/StandardResponse'
+    ErrorResponse:
+      $ref: './components.yaml#/schemas/ErrorResponse'
+    User:
+      $ref: './components.yaml#/schemas/User'
+    MenuItem:
+      $ref: './components.yaml#/schemas/MenuItem'
+    RecipeItem:
+      $ref: './components.yaml#/schemas/RecipeItem'
+    Ingredient:
+      $ref: './components.yaml#/schemas/Ingredient'
+    LowStockItem:
+      $ref: './components.yaml#/schemas/LowStockItem'
+    StockMovement:
+      $ref: './components.yaml#/schemas/StockMovement'
+    OrderItem:
+      $ref: './components.yaml#/schemas/OrderItem'
+    Order:
+      $ref: './components.yaml#/schemas/Order'
+    ShiftStockCount:
+      $ref: './components.yaml#/schemas/ShiftStockCount'
+    Shift:
+      $ref: './components.yaml#/schemas/Shift'
+    DailyRecap:
+      $ref: './components.yaml#/schemas/DailyRecap'
+    ForecastResult:
+      $ref: './components.yaml#/schemas/ForecastResult'
+    ChatResponse:
+      $ref: './components.yaml#/schemas/ChatResponse'
+  responses:
+    BadRequest:
+      $ref: './components.yaml#/responses/BadRequest'
+    Unauthorized:
+      $ref: './components.yaml#/responses/Unauthorized'
+    Forbidden:
+      $ref: './components.yaml#/responses/Forbidden'
+    NotFound:
+      $ref: './components.yaml#/responses/NotFound'

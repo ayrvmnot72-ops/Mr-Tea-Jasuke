@@ -1,0 +1,489 @@
+# Operasional harian: order, stok, shift, rekap
+
+/orders:
+  post:
+    tags: [Orders (PoS)]
+    summary: Catat pesanan baru & potong stok bahan baku otomatis dalam satu transaksi DB
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [channel, items]
+            properties:
+              channel:
+                type: string
+                enum: [STORE, SHOPEE_FOOD]
+              items:
+                type: array
+                minItems: 1
+                items:
+                  type: object
+                  required: [menuItemId, quantity]
+                  properties:
+                    menuItemId:
+                      type: integer
+                    quantity:
+                      type: integer
+                      minimum: 1
+    responses:
+      '201':
+        description: Pesanan tersimpan, mengembalikan detail order dan peringatan stok minimum
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        order:
+                          $ref: '../components.yaml#/schemas/Order'
+                        lowStock:
+                          type: array
+                          items:
+                            $ref: '../components.yaml#/schemas/LowStockItem'
+      '400':
+        $ref: '../components.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '409':
+        description: Tidak ada shift yang berstatus OPEN
+        content:
+          application/json:
+            schema:
+              $ref: '../components.yaml#/schemas/ErrorResponse'
+  get:
+    tags: [Orders (PoS)]
+    summary: Riwayat pesanan dengan filter dan pagination
+    parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: shiftId
+        schema:
+          type: integer
+      - in: query
+        name: channel
+        schema:
+          type: string
+          enum: [STORE, SHOPEE_FOOD]
+      - in: query
+        name: page
+        schema:
+          type: integer
+          default: 1
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          default: 20
+    responses:
+      '200':
+        description: Daftar riwayat pesanan
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '../components.yaml#/schemas/Order'
+                        pagination:
+                          type: object
+                          properties:
+                            page:
+                              type: integer
+                            limit:
+                              type: integer
+                            total:
+                              type: integer
+      '400':
+        $ref: '../components.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+
+/orders/{id}:
+  get:
+    tags: [Orders (PoS)]
+    summary: Detail satu pesanan beserta rincian item
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Detail pesanan
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '../components.yaml#/schemas/Order'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '404':
+        $ref: '../components.yaml#/responses/NotFound'
+
+/stock:
+  get:
+    tags: [Stock]
+    summary: Status stok saat ini seluruh bahan beserta flag isLow
+    responses:
+      '200':
+        description: Daftar stok bahan
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '../components.yaml#/schemas/Ingredient'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+
+/stock/low:
+  get:
+    tags: [Stock]
+    summary: Daftar bahan baku yang stoknya di bawah atau sama dengan minimum
+    responses:
+      '200':
+        description: Daftar bahan hampir habis
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '../components.yaml#/schemas/LowStockItem'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+
+/stock/incoming:
+  post:
+    tags: [Stock]
+    summary: Catat barang masuk (restock) saat shift sedang OPEN
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [items]
+            properties:
+              items:
+                type: array
+                minItems: 1
+                items:
+                  type: object
+                  required: [ingredientId, quantity]
+                  properties:
+                    ingredientId:
+                      type: integer
+                    quantity:
+                      type: number
+                      minimum: 0.01
+                    note:
+                      type: string
+    responses:
+      '201':
+        description: Barang masuk dicatat dan stok bertambah
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '../components.yaml#/schemas/StockMovement'
+      '400':
+        $ref: '../components.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '409':
+        description: Tidak ada shift yang berstatus OPEN
+        content:
+          application/json:
+            schema:
+              $ref: '../components.yaml#/schemas/ErrorResponse'
+
+/stock/movements:
+  get:
+    tags: [Stock]
+    summary: Audit riwayat pergerakan stok (Khusus OWNER)
+    parameters:
+      - in: query
+        name: ingredientId
+        schema:
+          type: integer
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: type
+        schema:
+          type: string
+          enum: [SALE, INCOMING, ADJUSTMENT]
+    responses:
+      '200':
+        description: Riwayat mutasi stok
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '../components.yaml#/schemas/StockMovement'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components.yaml#/responses/Forbidden'
+
+/shifts/current:
+  get:
+    tags: [Shifts & Recaps]
+    summary: Cek shift yang sedang OPEN saat ini beserta stok awal
+    responses:
+      '200':
+        description: Data shift aktif (atau null jika belum ada shift dibuka)
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      nullable: true
+                      allOf:
+                        - $ref: '../components.yaml#/schemas/Shift'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+
+/shifts/open:
+  post:
+    tags: [Shifts & Recaps]
+    summary: Buka shift baru (1, 2, atau 3)
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [shiftNumber]
+            properties:
+              shiftNumber:
+                type: integer
+                enum: [1, 2, 3]
+    responses:
+      '201':
+        description: Shift dibuka beserta stok awal dari penutupan sebelumnya
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '../components.yaml#/schemas/Shift'
+      '400':
+        $ref: '../components.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '409':
+        description: Masih ada shift OPEN atau urutan shift tidak valid
+        content:
+          application/json:
+            schema:
+              $ref: '../components.yaml#/schemas/ErrorResponse'
+
+/shifts/{id}/close:
+  post:
+    tags: [Shifts & Recaps]
+    summary: Tutup shift & hitung selisih stok fisik vs stok sistem
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [counts]
+            properties:
+              counts:
+                type: array
+                minItems: 1
+                items:
+                  type: object
+                  required: [ingredientId, physicalStock]
+                  properties:
+                    ingredientId:
+                      type: integer
+                    physicalStock:
+                      type: number
+                      minimum: 0
+    responses:
+      '200':
+        description: Shift ditutup; jika shift 3 otomatis membentuk DailyRecap
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        shift:
+                          $ref: '../components.yaml#/schemas/Shift'
+                        dailyRecap:
+                          nullable: true
+                          allOf:
+                            - $ref: '../components.yaml#/schemas/DailyRecap'
+      '400':
+        $ref: '../components.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '404':
+        $ref: '../components.yaml#/responses/NotFound'
+      '409':
+        description: Shift sudah berstatus CLOSED
+        content:
+          application/json:
+            schema:
+              $ref: '../components.yaml#/schemas/ErrorResponse'
+
+/shifts/{id}:
+  get:
+    tags: [Shifts & Recaps]
+    summary: Detail rekap dan selisih stok satu shift
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Detail shift
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '../components.yaml#/schemas/Shift'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '404':
+        $ref: '../components.yaml#/responses/NotFound'
+
+/recaps:
+  get:
+    tags: [Shifts & Recaps]
+    summary: Daftar rekap harian dengan filter rentang tanggal (Khusus OWNER)
+    parameters:
+      - in: query
+        name: startDate
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: endDate
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: Daftar rekap harian
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '../components.yaml#/schemas/DailyRecap'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components.yaml#/responses/Forbidden'
+
+/recaps/{date}:
+  get:
+    tags: [Shifts & Recaps]
+    summary: Detail rekap harian pada tanggal tertentu YYYY-MM-DD (Khusus OWNER)
+    parameters:
+      - in: path
+        name: date
+        required: true
+        schema:
+          type: string
+          format: date
+          example: '2026-11-17'
+    responses:
+      '200':
+        description: Detail rekap harian
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '../components.yaml#/schemas/DailyRecap'
+      '400':
+        $ref: '../components.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components.yaml#/responses/NotFound'

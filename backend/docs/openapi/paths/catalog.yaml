@@ -1,0 +1,358 @@
+# Katalog: menu, resep, bahan baku
+
+/menu-items:
+  get:
+    tags: [Menu & Recipes]
+    summary: Daftar menu aktif untuk PoS dan Data Master
+    parameters:
+      - in: query
+        name: includeInactive
+        schema:
+          type: boolean
+          default: false
+    responses:
+      '200':
+        description: Daftar menu
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '../components.yaml#/schemas/MenuItem'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+  post:
+    tags: [Menu & Recipes]
+    summary: Tambah menu baru (Khusus OWNER)
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, category, price]
+            properties:
+              name:
+                type: string
+              category:
+                type: string
+                enum: [MINUMAN, MAKANAN]
+              price:
+                type: integer
+                minimum: 1
+              isAssumed:
+                type: boolean
+                default: false
+    responses:
+      '201':
+        description: Menu berhasil dibuat
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '../components.yaml#/schemas/MenuItem'
+      '400':
+        $ref: '../components.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components.yaml#/responses/Forbidden'
+
+/menu-items/{id}:
+  put:
+    tags: [Menu & Recipes]
+    summary: Ubah data menu (Khusus OWNER)
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+              category:
+                type: string
+                enum: [MINUMAN, MAKANAN]
+              price:
+                type: integer
+                minimum: 1
+              isActive:
+                type: boolean
+              isAssumed:
+                type: boolean
+    responses:
+      '200':
+        description: Menu berhasil diperbarui
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '../components.yaml#/schemas/MenuItem'
+      '400':
+        $ref: '../components.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components.yaml#/responses/NotFound'
+  delete:
+    tags: [Menu & Recipes]
+    summary: Nonaktifkan menu / soft delete (Khusus OWNER)
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Menu dinonaktifkan
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '../components.yaml#/schemas/MenuItem'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components.yaml#/responses/NotFound'
+
+/menu-items/{id}/recipe:
+  get:
+    tags: [Menu & Recipes]
+    summary: Lihat daftar takaran bahan baku suatu menu (Khusus OWNER)
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Daftar takaran resep menu
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '../components.yaml#/schemas/RecipeItem'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components.yaml#/responses/NotFound'
+  put:
+    tags: [Menu & Recipes]
+    summary: Simpan atau perbarui takaran resep menu secara utuh (Khusus OWNER)
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [recipes]
+            properties:
+              recipes:
+                type: array
+                items:
+                  type: object
+                  required: [ingredientId, quantity]
+                  properties:
+                    ingredientId:
+                      type: integer
+                    quantity:
+                      type: number
+                      minimum: 0.01
+    responses:
+      '200':
+        description: Resep berhasil diperbarui
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '../components.yaml#/schemas/RecipeItem'
+      '400':
+        $ref: '../components.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components.yaml#/responses/NotFound'
+
+/ingredients:
+  get:
+    tags: [Ingredients]
+    summary: Daftar bahan baku beserta stok saat ini dan minStock
+    responses:
+      '200':
+        description: Daftar bahan baku
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '../components.yaml#/schemas/Ingredient'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+  post:
+    tags: [Ingredients]
+    summary: Tambah bahan baku baru (Khusus OWNER)
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, unit, currentStock, minStock]
+            properties:
+              name:
+                type: string
+              unit:
+                type: string
+              currentStock:
+                type: number
+                minimum: 0
+              minStock:
+                type: number
+                minimum: 0
+              isAssumed:
+                type: boolean
+                default: false
+    responses:
+      '201':
+        description: Bahan baku berhasil dibuat
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '../components.yaml#/schemas/Ingredient'
+      '400':
+        $ref: '../components.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components.yaml#/responses/Forbidden'
+
+/ingredients/{id}:
+  put:
+    tags: [Ingredients]
+    summary: Ubah data bahan baku (Khusus OWNER)
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+              unit:
+                type: string
+              minStock:
+                type: number
+                minimum: 0
+              isAssumed:
+                type: boolean
+    responses:
+      '200':
+        description: Bahan baku berhasil diperbarui
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '../components.yaml#/schemas/Ingredient'
+      '400':
+        $ref: '../components.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components.yaml#/responses/NotFound'
+  delete:
+    tags: [Ingredients]
+    summary: Hapus bahan baku (Khusus OWNER)
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Bahan baku dihapus
+        content:
+          application/json:
+            schema:
+              $ref: '../components.yaml#/schemas/StandardResponse'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components.yaml#/responses/NotFound'

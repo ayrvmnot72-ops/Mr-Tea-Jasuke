@@ -1,0 +1,159 @@
+# AI Proxy: forecast & chatbot (diteruskan ke FastAPI)
+
+/forecast:
+  post:
+    tags: [AI Proxy]
+    summary: Minta perkiraan belanja bahan baku besok via FastAPI (Khusus OWNER)
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              targetDate:
+                type: string
+                format: date
+                example: '2026-11-18'
+    responses:
+      '200':
+        description: Hasil prediksi kebutuhan bahan beserta metrik MAE & RMSE
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '../components.yaml#/schemas/ForecastResult'
+      '400':
+        $ref: '../components.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components.yaml#/responses/Forbidden'
+      '503':
+        description: Layanan AI tidak tersedia (graceful fallback)
+        content:
+          application/json:
+            schema:
+              $ref: '../components.yaml#/schemas/ErrorResponse'
+
+/forecast/history:
+  get:
+    tags: [AI Proxy]
+    summary: Riwayat hasil forecast yang tersimpan di InferenceLog (Khusus OWNER)
+    parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          default: 10
+    responses:
+      '200':
+        description: Daftar riwayat forecast
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '../components.yaml#/schemas/ForecastResult'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components.yaml#/responses/Forbidden'
+
+/chat:
+  post:
+    tags: [AI Proxy]
+    summary: Kirim pertanyaan ke Asisten Toko via FastAPI & simpan InferenceLog
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [message]
+            properties:
+              message:
+                type: string
+                minLength: 1
+                example: Berapa stok daun teh yang tersisa sekarang?
+              sessionId:
+                type: string
+                example: sess-abc-123
+    responses:
+      '200':
+        description: Jawaban asisten beserta intent dan sitasi sumber
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '../components.yaml#/schemas/ChatResponse'
+      '400':
+        $ref: '../components.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '503':
+        description: Layanan chatbot sedang tidak tersedia
+        content:
+          application/json:
+            schema:
+              $ref: '../components.yaml#/schemas/ErrorResponse'
+
+/chat/history:
+  get:
+    tags: [AI Proxy]
+    summary: Riwayat percakapan Asisten Toko berdasarkan sessionId
+    parameters:
+      - in: query
+        name: sessionId
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Daftar riwayat pesan dalam sesi tersebut
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          sessionId:
+                            type: string
+                          question:
+                            type: string
+                          answer:
+                            type: string
+                          intent:
+                            type: string
+                          sources:
+                            type: array
+                            items:
+                              type: string
+                          createdAt:
+                            type: string
+                            format: date-time
+      '400':
+        $ref: '../components.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
