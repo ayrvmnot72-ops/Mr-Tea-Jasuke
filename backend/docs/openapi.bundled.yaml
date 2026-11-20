@@ -1,0 +1,646 @@
+openapi: 3.0.3
+info:
+  title: Mr. Tea & Jasuke REST API
+  version: 1.0.0
+  description: |
+    Kontrak API v1 antara Frontend React, Backend Express, dan layanan AI FastAPI (Tim A26-CS164). Seluruh respons mengikuti amplop standar { success, message, data, errors }.
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local Development Server
+security:
+  - bearerAuth: []
+tags:
+  - name: System
+  - name: Auth
+  - name: Menu & Recipes
+  - name: Ingredients
+  - name: Orders (PoS)
+  - name: Stock
+  - name: Shifts & Recaps
+  - name: AI Proxy
+paths:
+  /health:
+    get:
+      tags:
+        - System
+      summary: Cek status server dan koneksi database Neon
+      security: []
+      responses:
+        '200':
+          description: Server dan database aktif
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          status:
+                            type: string
+                            example: healthy
+                          database:
+                            type: string
+                            example: connected
+                          timestamp:
+                            type: string
+                            format: date-time
+        '503':
+          description: Database tidak dapat dijangkau
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Login pengguna (OWNER / EMPLOYEE)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - username
+                - password
+              properties:
+                username:
+                  type: string
+                  example: owner
+                password:
+                  type: string
+                  example: owner123
+      responses:
+        '200':
+          description: Login berhasil
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          token:
+                            type: string
+                          user:
+                            $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Username atau password salah
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /auth/me:
+    get:
+      tags:
+        - Auth
+      summary: Profil user yang sedang login
+      responses:
+        '200':
+          description: Profil user aktif
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /menu-items:
+    get:
+      tags:
+        - Menu & Recipes
+      summary: Daftar menu aktif untuk PoS dan Data Master
+      parameters:
+        - in: query
+          name: includeInactive
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Daftar menu
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/MenuItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+        - Menu & Recipes
+      summary: Tambah menu baru (Khusus OWNER)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - category
+                - price
+              properties:
+                name:
+                  type: string
+                category:
+                  type: string
+                  enum:
+                    - MINUMAN
+                    - MAKANAN
+                price:
+                  type: integer
+                  minimum: 1
+                isAssumed:
+                  type: boolean
+                  default: false
+      responses:
+        '201':
+          description: Menu berhasil dibuat
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/MenuItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /menu-items/{id}:
+    put:
+      tags:
+        - Menu & Recipes
+      summary: Ubah data menu (Khusus OWNER)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                category:
+                  type: string
+                  enum:
+                    - MINUMAN
+                    - MAKANAN
+                price:
+                  type: integer
+                  minimum: 1
+                isActive:
+                  type: boolean
+                isAssumed:
+                  type: boolean
+      responses:
+        '200':
+          description: Menu berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/MenuItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+        - Menu & Recipes
+      summary: Nonaktifkan menu / soft delete (Khusus OWNER)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Menu dinonaktifkan
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/MenuItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /menu-items/{id}/recipe:
+    get:
+      tags:
+        - Menu & Recipes
+      summary: Lihat daftar takaran bahan baku suatu menu (Khusus OWNER)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Daftar takaran resep menu
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/RecipeItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Menu & Recipes
+      summary: Simpan atau perbarui takaran resep menu secara utuh (Khusus OWNER)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - recipes
+              properties:
+                recipes:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - ingredientId
+                      - quantity
+                    properties:
+                      ingredientId:
+                        type: integer
+                      quantity:
+                        type: number
+                        minimum: 0.01
+      responses:
+        '200':
+          description: Resep berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/RecipeItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /ingredients:
+    get:
+      tags:
+        - Ingredients
+      summary: Daftar bahan baku beserta stok saat ini dan minStock
+      responses:
+        '200':
+          description: Daftar bahan baku
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Ingredient'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+        - Ingredients
+      summary: Tambah bahan baku baru (Khusus OWNER)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - unit
+                - currentStock
+                - minStock
+              properties:
+                name:
+                  type: string
+                unit:
+                  type: string
+                currentStock:
+                  type: number
+                  minimum: 0
+                minStock:
+                  type: number
+                  minimum: 0
+                isAssumed:
+                  type: boolean
+                  default: false
+      responses:
+        '201':
+          description: Bahan baku berhasil dibuat
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Ingredient'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /ingredients/{id}:
+    put:
+      tags:
+        - Ingredients
+      summary: Ubah data bahan baku (Khusus OWNER)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                unit:
+                  type: string
+                minStock:
+                  type: number
+                  minimum: 0
+                isAssumed:
+                  type: boolean
+      responses:
+        '200':
+          description: Bahan baku berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Ingredient'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+        - Ingredients
+      summary: Hapus bahan baku (Khusus OWNER)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Bahan baku dihapus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /orders:
+    post:
+      tags:
+        - Orders (PoS)
+      summary: Catat pesanan baru & potong stok bahan baku otomatis dalam satu transaksi DB
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - channel
+                - items
+              properties:
+                channel:
+                  type: string
+                  enum:
+                    - STORE
+                    - SHOPEE_FOOD
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required:
+                      - menuItemId
+                      - quantity
+                    properties:
+                      menuItemId:
+                        type: integer
+                      quantity:
+                        type: integer
+                        minimum: 1
+      responses:
+        '201':
+          description: Pesanan tersimpan, mengembalikan detail order dan peringatan stok minimum
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          order:
+                            $ref: '#/components/schemas/Order'
+                          lowStock:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/LowStockItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: Tidak ada shift yang berstatus OPEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+        - Orders (PoS)
+      summary: Riwayat pesanan dengan filter dan pagination
+      parameters:
+        - in: query
+          name: date
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: shiftId
+          schema:
+            type: integer
+        - in: query
+          name: channel
+          schema:
+            type: string
+            enum:
+              - STORE
+              - SHOPEE_FOOD
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Daftar riwayat pesanan
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/Order'
+                          pagination:
+                            type: object
+                            properties:
+                              page:
+                                type: integer
+                              limit:
+                                type: integer
+                              total:
+                                type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /orders/{id}:
+    get:
+      tags:
+        - Orders (PoS)
+      summary: Detail satu pesanan beserta rincian item
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Detail pesanan
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#
