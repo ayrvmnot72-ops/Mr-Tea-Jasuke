@@ -54,6 +54,7 @@ export function useForecastMetrics() {
   })
 }
 
+// TODO(BACKEND-SYNC): enforce chat session ownership server-side.
 export function useChatHistory(sesiId?: string) {
   return useQuery({
     queryKey: qk.chat(sesiId),
