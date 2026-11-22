@@ -159,21 +159,36 @@ function BukaShift() {
             <legend className="sr-only">Shift yang dibuka</legend>
             <p className="text-sm font-semibold" aria-hidden>Shift yang dibuka</p>
             <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Nama shift">
-              {SHIFTS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  role="radio"
-                  aria-checked={nama === s}
-                  onClick={() => setNama(s)}
-                  className={cn(
-                    "h-11 rounded-lg border text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                    nama === s ? "border-teh bg-teh text-primary-foreground" : "bg-background hover:bg-accent",
-                  )}
-                >
-                  {namaShiftLabel[s]}
-                </button>
-              ))}
+              {SHIFTS.map((s) => {
+                const aktif = nama === s
+                const gaya =
+                  s === "pagi"
+                    ? aktif
+                      ? "border-amber bg-amber text-tinta"
+                      : "border-amber/40 bg-amber-muda/40 hover:bg-amber-muda"
+                    : s === "siang"
+                      ? aktif
+                        ? "border-mint bg-mint text-tinta"
+                        : "border-mint/40 bg-teh-muda/40 hover:bg-teh-muda"
+                      : aktif
+                        ? "border-teh bg-teh text-tinta"
+                        : "border-teh/40 bg-teh-muda/40 hover:bg-teh-muda"
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    role="radio"
+                    aria-checked={aktif}
+                    onClick={() => setNama(s)}
+                    className={cn(
+                      "h-11 rounded-lg border text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                      gaya,
+                    )}
+                  >
+                    {namaShiftLabel[s]}
+                  </button>
+                )
+              })}
             </div>
             {pv && nama && nama !== pv.namaShiftUsulan && (
               <p className="mt-2 text-sm text-warn">Urutan hari ini menyarankan Shift {namaShiftLabel[pv.namaShiftUsulan]}.</p>

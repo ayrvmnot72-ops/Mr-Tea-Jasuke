@@ -115,8 +115,8 @@ export function ChatBody({ compact = false }: { compact?: boolean }) {
                 <li key={l.id} className="grid gap-2">
                   <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-teh px-4 py-2.5 text-primary-foreground">{l.isi}</div>
                   {l.status === "kirim" ? (
-                    <div className="flex w-fit items-center gap-1 rounded-2xl rounded-bl-md border bg-card px-4 py-3" aria-label="Asisten sedang mengetik">
-                      {[0, 1, 2].map((i) => <span key={i} className="size-1.5 animate-bounce rounded-full bg-muted-foreground" style={{ animationDelay: `${i * 140}ms` }} />)}
+                    <div className="flex w-fit items-center gap-1 rounded-2xl rounded-bl-md border border-teh/30 bg-teh-muda px-4 py-3" aria-label="Asisten sedang mengetik">
+                      {[0, 1, 2].map((i) => <span key={i} className="size-1.5 animate-bounce rounded-full bg-teh" style={{ animationDelay: `${i * 140}ms` }} />)}
                     </div>
                   ) : (
                     <div role="alert" className="max-w-[85%] rounded-2xl rounded-bl-md border border-warn/30 bg-warn-muda px-4 py-3 text-sm">
@@ -179,7 +179,7 @@ function Gelembung({ m, compact }: { m: PesanChat; compact: boolean }) {
     )
   return (
     <li className={compact ? "max-w-[95%]" : "max-w-[92%]"}>
-      <div className={cn("rounded-2xl rounded-bl-md border bg-card px-4 py-3", m.ditolak && "bg-muted/60")}>
+      <div className={cn("rounded-2xl rounded-bl-md border bg-teh-muda border-teh/30 px-4 py-3", m.ditolak && "border-border bg-muted/60")}>
         {m.ditolak && <Info className="mb-1 size-4 text-info" aria-label="Di luar cakupan" />}
         <div className="prose-chat text-[0.95rem] leading-relaxed">
           <Markdown
