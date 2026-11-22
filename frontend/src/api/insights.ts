@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { http } from "@/lib/axios"
-import type { DampakFitur, MetrikModel, PesanChat, RingkasanRekapHarian, RiwayatPemakaian } from "@/types/domain"
-import { mapChat, mapPerkiraan, mapRekapHarian } from "./mappers"
+import type { DampakFitur, MetrikModel, RingkasanRekapHarian, RiwayatPemakaian } from "@/types/domain"
+import { mapChat, mapChatHistory, mapPerkiraan, mapRekapHarian } from "./mappers"
 import { qk } from "./query-keys"
 
 export function useRecaps(from: string, to: string) {
@@ -20,6 +20,7 @@ export function useRecaps(from: string, to: string) {
 export function useRecap(tanggal: string | undefined) {
   return useQuery({
     queryKey: qk.recap(tanggal ?? ""),
+    // TODO(BACKEND-SYNC): DailyRecap tidak punya perShift/stokHarian; stokHarian kosong sampai endpoint tersedia.
     queryFn: () => http.get<unknown>(`/recaps/${tanggal}`).then((r) => mapRekapHarian(r.data)),
     enabled: !!tanggal,
   })
@@ -58,7 +59,7 @@ export function useForecastMetrics() {
 export function useChatHistory(sesiId?: string) {
   return useQuery({
     queryKey: qk.chat(sesiId),
-    queryFn: () => http.get<PesanChat[]>("/chat/history", { params: { sessionId: sesiId } }).then((r) => r.data),
+    queryFn: () => http.get<unknown[]>("/chat/history", { params: { sessionId: sesiId } }).then((r) => r.data.flatMap(mapChatHistory)),
     enabled: !!sesiId,
     retry: 1,
   })
