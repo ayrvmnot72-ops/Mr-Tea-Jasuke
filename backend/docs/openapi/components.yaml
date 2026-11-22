@@ -1,0 +1,884 @@
+securitySchemes:
+  bearerAuth:
+    type: http
+    scheme: bearer
+    bearerFormat: JWT
+
+schemas:
+  StandardResponse:
+    type: object
+    required: [success, message, data, errors]
+    properties:
+      success:
+        type: boolean
+        example: true
+      message:
+        type: string
+        example: OK
+      data:
+        nullable: true
+      errors:
+        nullable: true
+        example: null
+
+  ErrorResponse:
+    type: object
+    required: [success, message, data, errors]
+    properties:
+      success:
+        type: boolean
+        example: false
+      message:
+        type: string
+        example: Validasi input gagal
+      code:
+        type: string
+        description: >
+          Kode error mesin-baca (opsional). Contoh: VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN,
+          NOT_FOUND, SHIFT_NOT_OPEN, SHIFT_ALREADY_CLOSED, AI_UNAVAILABLE, FEATURE_DISABLED.
+        example: VALIDATION_ERROR
+      data:
+        nullable: true
+        example: null
+      errors:
+        type: array
+        nullable: true
+        items:
+          type: object
+          properties:
+            field:
+              type: string
+              example: items[0].quantity
+            message:
+              type: string
+              example: quantity harus lebih besar dari 0
+
+  User:
+    type: object
+    properties:
+      id:
+        type: integer
+        example: 1
+      name:
+        type: string
+        example: Rona Pavita (Owner)
+      username:
+        type: string
+        example: owner
+      role:
+        type: string
+        enum: [OWNER, EMPLOYEE]
+        example: OWNER
+      isActive:
+        type: boolean
+        example: true
+      createdAt:
+        type: string
+        format: date-time
+
+  MenuItem:
+    type: object
+    properties:
+      id:
+        type: integer
+        example: 1
+      code:
+        type: string
+        description: Kode menu dari dataset DS (1_master_menu_takaran), unik
+        example: MNU-01
+      name:
+        type: string
+        example: Teh Ori 3K
+      category:
+        $ref: '#/schemas/MenuCategory'
+      price:
+        type: integer
+        description: Harga dalam rupiah
+        example: 3000
+      isActive:
+        type: boolean
+        example: true
+      priceSource:
+        type: string
+        description: Asal harga (kolom sumber_menu_harga)
+        enum: [ASLI, ASUMSI]
+        example: ASLI
+      recipeSource:
+        type: string
+        description: Asal takaran (kolom sumber_takaran). ASUMSI_RESEP sampai dikonfirmasi PIC.
+        enum: [ASUMSI_RESEP, KONFIRMASI_PIC]
+        example: ASUMSI_RESEP
+      createdAt:
+        type: string
+        format: date-time
+      updatedAt:
+        type: string
+        format: date-time
+
+  MenuCategory:
+    type: string
+    description: Kategori menu mengikuti dataset DS
+    enum:
+      - MINUMAN_REGULER
+      - MINUMAN_JUMBO
+      - MINUMAN_VARIAN
+      - MINUMAN_VARIAN_JUMBO
+      - JASUKE
+      - SNACK_MAKANAN
+      - LAIN_LAIN
+    example: MINUMAN_REGULER
+
+  DataSource:
+    type: string
+    description: Label asal data. SIMULASI wajib ditampilkan/diberi penanda sesuai project plan (W9, W10).
+    enum: [ASLI, ASUMSI, SIMULASI]
+    example: ASUMSI
+
+  StockStatus:
+    type: string
+    description: >
+      AMAN jika currentStock > minStock; WASPADA jika criticalStock < currentStock <= minStock;
+      KRITIS jika currentStock <= criticalStock. Sama dengan kolom status_risiko_stok pada dataset DS.
+    enum: [AMAN, WASPADA, KRITIS]
+    example: AMAN
+
+  PaymentMethod:
+    type: string
+    enum: [CASH, QRIS]
+    example: CASH
+
+  Pagination:
+    type: object
+    properties:
+      page:
+        type: integer
+        example: 1
+      limit:
+        type: integer
+        example: 20
+      total:
+        type: integer
+        example: 120
+
+  RecipeItem:
+    type: object
+    properties:
+      id:
+        type: integer
+        example: 1
+      menuItemId:
+        type: integer
+        example: 1
+      ingredientId:
+        type: integer
+        example: 2
+      quantity:
+        type: number
+        format: double
+        example: 25.0
+      ingredient:
+        $ref: '#/schemas/Ingredient'
+
+  Ingredient:
+    type: object
+    properties:
+      id:
+        type: integer
+        example: 1
+      code:
+        type: string
+        description: Kode bahan dari dataset DS (2_master_bahan_baku), unik
+        example: BHN-01
+      name:
+        type: string
+        example: Daun Teh
+      category:
+        type: string
+        example: Bahan Utama
+      unit:
+        type: string
+        description: gram, ml, pcs, atau porsi
+        example: gram
+      currentStock:
+        type: number
+        format: double
+        example: 2000.0
+      defaultOpeningStock:
+        type: number
+        format: double
+        description: Stok awal default (stok_awal_default) untuk seed/reset
+        example: 3000.0
+      minStock:
+        type: number
+        format: double
+        description: Batas waspada (stok_min_waspada)
+        example: 800.0
+      criticalStock:
+        type: number
+        format: double
+        description: Batas kritis (stok_kritis); harus <= minStock
+        example: 350.0
+      isLow:
+        type: boolean
+        description: True jika currentStock <= minStock (WASPADA atau KRITIS)
+        example: false
+      status:
+        $ref: '#/schemas/StockStatus'
+      dataSource:
+        $ref: '#/schemas/DataSource'
+      createdAt:
+        type: string
+        format: date-time
+      updatedAt:
+        type: string
+        format: date-time
+
+  LowStockItem:
+    type: object
+    properties:
+      id:
+        type: integer
+        example: 3
+      code:
+        type: string
+        example: BHN-05
+      name:
+        type: string
+        example: Cup M
+      unit:
+        type: string
+        example: pcs
+      currentStock:
+        type: number
+        format: double
+        example: 45.0
+      minStock:
+        type: number
+        format: double
+        example: 75.0
+      criticalStock:
+        type: number
+        format: double
+        example: 30.0
+      status:
+        type: string
+        enum: [WASPADA, KRITIS]
+        example: WASPADA
+
+  StockRiskItem:
+    type: object
+    description: Prediksi risiko out-of-stock dari model opsional (T13)
+    properties:
+      ingredientId:
+        type: integer
+        example: 3
+      ingredientCode:
+        type: string
+        example: BHN-05
+      ingredientName:
+        type: string
+        example: Cup M
+      currentStock:
+        type: number
+        format: double
+        example: 45.0
+      riskLevel:
+        $ref: '#/schemas/StockStatus'
+      probability:
+        type: number
+        format: double
+        minimum: 0
+        maximum: 1
+        example: 0.82
+      modelVersion:
+        type: string
+        example: risk-v1
+
+  DailyStockLog:
+    type: object
+    description: Padanan satu baris 5_log_stok_harian_bahan (per tanggal per bahan)
+    properties:
+      date:
+        type: string
+        format: date
+        example: '2026-09-01'
+      ingredientId:
+        type: integer
+        example: 1
+      ingredientCode:
+        type: string
+        example: BHN-01
+      ingredientName:
+        type: string
+        example: Daun Teh
+      unit:
+        type: string
+        example: gram
+      openingStock:
+        type: number
+        format: double
+        example: 3000.0
+      incomingStock:
+        type: number
+        format: double
+        example: 0.0
+      usedStock:
+        type: number
+        format: double
+        example: 482.0
+      closingStockSystem:
+        type: number
+        format: double
+        description: openingStock + incomingStock - usedStock
+        example: 2518.0
+      closingStockPhysical:
+        type: number
+        format: double
+        nullable: true
+        example: 2518.0
+      difference:
+        type: number
+        format: double
+        nullable: true
+        description: closingStockPhysical - closingStockSystem
+        example: 0.0
+      status:
+        $ref: '#/schemas/StockStatus'
+      dataSource:
+        $ref: '#/schemas/DataSource'
+
+  AppConfig:
+    type: object
+    properties:
+      features:
+        type: object
+        properties:
+          stockRiskModel:
+            type: boolean
+            description: T13, menampilkan risiko stok di halaman stok
+            example: false
+          ollamaFallback:
+            type: boolean
+            description: T14, chatbot beralih ke model lokal jika Gemini tidak tersedia
+            example: false
+          dashboardEmbed:
+            type: boolean
+            description: T6, dasbor Streamlit tampil di aplikasi
+            example: true
+      dashboardUrl:
+        type: string
+        format: uri
+        nullable: true
+        description: URL Streamlit untuk di-embed (iframe); null jika dashboardEmbed false
+        example: https://mr-tea-dashboard.streamlit.app/?embed=true
+
+  StockMovement:
+    type: object
+    properties:
+      id:
+        type: integer
+        example: 10
+      ingredientId:
+        type: integer
+        example: 3
+      ingredientName:
+        type: string
+        example: Cup M
+      type:
+        type: string
+        enum: [SALE, INCOMING, ADJUSTMENT]
+        example: SALE
+      quantity:
+        type: number
+        format: double
+        description: Negatif untuk pemakaian/kurang, positif untuk masuk/lebih
+        example: -2.0
+      orderId:
+        type: integer
+        nullable: true
+        example: 15
+      shiftId:
+        type: integer
+        nullable: true
+        example: 1
+      note:
+        type: string
+        nullable: true
+        example: Penjualan Order #15
+      createdById:
+        type: integer
+        example: 2
+      createdAt:
+        type: string
+        format: date-time
+
+  OrderItem:
+    type: object
+    properties:
+      id:
+        type: integer
+        example: 1
+      orderId:
+        type: integer
+        example: 15
+      menuItemId:
+        type: integer
+        example: 1
+      menuName:
+        type: string
+        example: Teh Ori (A)
+      quantity:
+        type: integer
+        example: 2
+      unitPrice:
+        type: integer
+        example: 3000
+      subtotal:
+        type: integer
+        example: 6000
+
+  Order:
+    type: object
+    properties:
+      id:
+        type: integer
+        example: 15
+      shiftId:
+        type: integer
+        example: 1
+      createdById:
+        type: integer
+        example: 2
+      channel:
+        type: string
+        enum: [STORE, SHOPEE_FOOD]
+        example: STORE
+      paymentMethod:
+        $ref: '#/schemas/PaymentMethod'
+      status:
+        type: string
+        enum: [COMPLETED, CANCELLED]
+        example: COMPLETED
+      totalAmount:
+        type: integer
+        description: Dihitung server dari unitPrice x quantity; klien tidak boleh mengirim total
+        example: 16000
+      cancelledAt:
+        type: string
+        format: date-time
+        nullable: true
+      createdAt:
+        type: string
+        format: date-time
+      items:
+        type: array
+        items:
+          $ref: '#/schemas/OrderItem'
+
+  ShiftStockCount:
+    type: object
+    properties:
+      id:
+        type: integer
+        example: 1
+      shiftId:
+        type: integer
+        example: 1
+      ingredientId:
+        type: integer
+        example: 3
+      ingredientName:
+        type: string
+        example: Cup M
+      unit:
+        type: string
+        example: pcs
+      openingStock:
+        type: number
+        format: double
+        example: 200.0
+      incomingStock:
+        type: number
+        format: double
+        example: 50.0
+      usedStock:
+        type: number
+        format: double
+        example: 40.0
+      expectedStock:
+        type: number
+        format: double
+        example: 210.0
+      physicalStock:
+        type: number
+        format: double
+        example: 208.0
+      difference:
+        type: number
+        format: double
+        description: physicalStock - expectedStock
+        example: -2.0
+
+  Shift:
+    type: object
+    properties:
+      id:
+        type: integer
+        example: 1
+      date:
+        type: string
+        format: date
+        example: '2026-11-14'
+      shiftNumber:
+        type: integer
+        enum: [1, 2, 3]
+        example: 1
+      status:
+        type: string
+        enum: [OPEN, CLOSED]
+        example: OPEN
+      openedById:
+        type: integer
+        example: 2
+      openedByName:
+        type: string
+        description: Nama penanggung jawab shift (padanan pj_shift pada dataset)
+        example: Diah
+      closedById:
+        type: integer
+        nullable: true
+        example: null
+      openedAt:
+        type: string
+        format: date-time
+      closedAt:
+        type: string
+        format: date-time
+        nullable: true
+      totalRevenue:
+        type: integer
+        example: 145000
+      totalOrders:
+        type: integer
+        example: 18
+      stockCounts:
+        type: array
+        items:
+          $ref: '#/schemas/ShiftStockCount'
+
+  DailyRecap:
+    type: object
+    properties:
+      id:
+        type: integer
+        example: 1
+      date:
+        type: string
+        format: date
+        example: '2026-11-14'
+      totalRevenue:
+        type: integer
+        description: Padanan total_omset_kotor_rp
+        example: 491000
+      totalOrders:
+        type: integer
+        example: 62
+      revenueByChannel:
+        type: object
+        properties:
+          STORE:
+            type: integer
+            example: 380000
+          SHOPEE_FOOD:
+            type: integer
+            example: 111000
+      revenueByShift:
+        type: object
+        description: Padanan omset_s1_rp, omset_s2_rp, omset_s3_rp
+        properties:
+          '1':
+            type: integer
+            example: 119000
+          '2':
+            type: integer
+            example: 181000
+          '3':
+            type: integer
+            example: 191000
+      revenueByPayment:
+        type: object
+        description: Padanan total_cash_rp dan total_qris_rp
+        properties:
+          CASH:
+            type: integer
+            example: 248000
+          QRIS:
+            type: integer
+            example: 243000
+      shopeeFee:
+        type: integer
+        nullable: true
+        description: Potongan Shopee Food (potongan_pajak_shopee_rp); null jika tidak diinput
+        example: 0
+      topMenu:
+        type: array
+        items:
+          type: object
+          properties:
+            menuItemId:
+              type: integer
+              example: 1
+            name:
+              type: string
+              example: Teh Ori (A)
+            totalQty:
+              type: integer
+              example: 59
+            totalRevenue:
+              type: integer
+              example: 177000
+      totalStockDifference:
+        type: number
+        format: double
+        example: -5.0
+      forecastSummary:
+        nullable: true
+        type: object
+      dataSource:
+        $ref: '#/schemas/DataSource'
+      generatedAt:
+        type: string
+        format: date-time
+      updatedAt:
+        type: string
+        format: date-time
+
+  ForecastResult:
+    type: object
+    description: >
+      Perkiraan pemakaian bahan baku harian. predictedQty adalah total pemakaian bahan pada targetDate,
+      sama dengan kolom kebutuhan_besok_aktual pada 5_log_stok_harian_bahan (pemakaian_sistem hari berikutnya).
+      Hanya H+1 yang didukung.
+    properties:
+      targetDate:
+        type: string
+        format: date
+        example: '2026-11-15'
+      warnings:
+        type: array
+        description: >
+          Peringatan non-fatal, mis. riwayat kurang dari 7 hari sehingga fitur lag diambil dari dataset
+          pelatihan. Frontend menampilkannya di halaman Perkiraan Belanja.
+        items:
+          type: string
+        example: []
+      modelVersion:
+        type: string
+        example: v1
+      selectedModel:
+        type: string
+        description: Nama model dari modelComparison yang dipakai untuk predictions
+        example: ridge_lag_dow_channel
+      metrics:
+        $ref: '#/schemas/ModelMetric'
+      modelComparison:
+        type: array
+        description: >
+          Baseline moving average dan minimal dua konfigurasi model, beserta MAE/RMSE masing-masing
+          (W12, T8). Dipakai halaman Perkiraan Belanja untuk menampilkan dampak fitur.
+        items:
+          $ref: '#/schemas/ModelMetric'
+      predictions:
+        type: array
+        items:
+          type: object
+          properties:
+            ingredientId:
+              type: integer
+              example: 1
+            ingredientCode:
+              type: string
+              example: BHN-01
+            ingredientName:
+              type: string
+              example: Daun Teh
+            unit:
+              type: string
+              example: gram
+            predictedQty:
+              type: number
+              description: Prediksi pemakaian pada targetDate, dalam satuan bahan
+              example: 3295.0
+            currentStock:
+              type: number
+              example: 1192.3
+            minStock:
+              type: number
+              example: 4000.0
+            recommendedRestock:
+              type: number
+              description: max(0, predictedQty + minStock - currentStock), dihitung FastAPI
+              example: 6102.7
+
+  ModelMetric:
+    type: object
+    description: MAE dan RMSE dihitung pada data uji berbasis urutan waktu (tanpa data leakage). Cara agregasi antar bahan didokumentasikan di README AI.
+    properties:
+      name:
+        type: string
+        example: ridge_lag_dow_channel
+      type:
+        type: string
+        enum: [BASELINE, MODEL]
+        example: MODEL
+      features:
+        type: array
+        description: Fitur yang dipakai (mis. lag_1, lag_7, day_of_week, channel)
+        items:
+          type: string
+        example: [lag_1, lag_7, day_of_week, channel]
+      mae:
+        type: number
+        example: 12.4
+      rmse:
+        type: number
+        example: 18.1
+
+  Intent:
+    type: string
+    description: Lima kategori intent (T9). Nilai final disepakati dengan AE; ubah di sini jika korpus berbeda.
+    enum: [CEK_STOK, OMZET_PENJUALAN, MENU_TERLARIS, PERKIRAAN_BELANJA, SOP_PANDUAN]
+    example: CEK_STOK
+
+  ChatSource:
+    type: object
+    properties:
+      type:
+        type: string
+        enum: [DATABASE, SOP_DOCUMENT]
+        example: SOP_DOCUMENT
+      title:
+        type: string
+        description: Nama sumber atau dokumen SOP
+        example: SOP Tutup Shift
+      section:
+        type: string
+        nullable: true
+        example: Langkah 3, Hitung stok fisik
+
+  ChatResponse:
+    type: object
+    properties:
+      sessionId:
+        type: string
+        example: sess-abc-123
+      answer:
+        type: string
+        example: Sisa stok Daun Teh saat ini adalah 2000 gram (batas waspada 800 gram).
+      intent:
+        allOf:
+          - $ref: '#/schemas/Intent'
+        nullable: true
+        description: null jika pertanyaan di luar konteks (refused true)
+      refused:
+        type: boolean
+        description: True jika ditolak guardrails karena di luar konteks operasional (T11)
+        example: false
+      sources:
+        type: array
+        items:
+          $ref: '#/schemas/ChatSource'
+      provider:
+        type: string
+        enum: [GEMINI, OLLAMA]
+        description: Model yang menjawab; OLLAMA berarti fallback lokal aktif (T14)
+        example: GEMINI
+      latencyMs:
+        type: integer
+        example: 1340
+      inferenceLogId:
+        type: integer
+        example: 42
+
+  InferenceLog:
+    type: object
+    description: Riwayat inferensi GenAI dan forecast beserta metadata (T2)
+    properties:
+      id:
+        type: integer
+        example: 42
+      type:
+        type: string
+        enum: [CHAT, FORECAST]
+        example: CHAT
+      sessionId:
+        type: string
+        nullable: true
+        example: sess-abc-123
+      userId:
+        type: integer
+        example: 1
+      question:
+        type: string
+        nullable: true
+      answer:
+        type: string
+        nullable: true
+      intent:
+        type: string
+        nullable: true
+      refused:
+        type: boolean
+        example: false
+      sources:
+        type: array
+        items:
+          $ref: '#/schemas/ChatSource'
+      provider:
+        type: string
+        nullable: true
+        description: GEMINI, OLLAMA, atau nama model forecast
+        example: GEMINI
+      modelVersion:
+        type: string
+        nullable: true
+        example: v1
+      latencyMs:
+        type: integer
+        example: 1340
+      success:
+        type: boolean
+        example: true
+      errorCode:
+        type: string
+        nullable: true
+        example: null
+      createdAt:
+        type: string
+        format: date-time
+
+responses:
+  BadRequest:
+    description: Validasi input gagal (Joi)
+    content:
+      application/json:
+        schema:
+          $ref: '#/schemas/ErrorResponse'
+  Unauthorized:
+    description: Token JWT tidak ditemukan atau tidak valid
+    content:
+      application/json:
+        schema:
+          $ref: '#/schemas/ErrorResponse'
+  Forbidden:
+    description: Peran pengguna tidak memiliki hak akses (khusus OWNER)
+    content:
+      application/json:
+        schema:
+          $ref: '#/schemas/ErrorResponse'
+  NotFound:
+    description: Resource tidak ditemukan
+    content:
+      application/json:
+        schema:
+          $ref: '#/schemas/ErrorResponse'

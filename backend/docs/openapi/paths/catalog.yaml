@@ -10,6 +10,15 @@
         schema:
           type: boolean
           default: false
+      - in: query
+        name: category
+        schema:
+          $ref: '../components.yaml#/schemas/MenuCategory'
+      - in: query
+        name: search
+        description: Cari berdasarkan nama atau kode menu (tidak peka huruf besar/kecil)
+        schema:
+          type: string
     responses:
       '200':
         description: Daftar menu
@@ -40,14 +49,21 @@
               name:
                 type: string
               category:
-                type: string
-                enum: [MINUMAN, MAKANAN]
+                $ref: '../components.yaml#/schemas/MenuCategory'
               price:
                 type: integer
                 minimum: 1
-              isAssumed:
-                type: boolean
-                default: false
+              code:
+                type: string
+                description: Kode unik, mis. MNU-42. Opsional, digenerate server jika kosong.
+              priceSource:
+                type: string
+                enum: [ASLI, ASUMSI]
+                default: ASUMSI
+              recipeSource:
+                type: string
+                enum: [ASUMSI_RESEP, KONFIRMASI_PIC]
+                default: ASUMSI_RESEP
     responses:
       '201':
         description: Menu berhasil dibuat
@@ -87,15 +103,18 @@
               name:
                 type: string
               category:
-                type: string
-                enum: [MINUMAN, MAKANAN]
+                $ref: '../components.yaml#/schemas/MenuCategory'
               price:
                 type: integer
                 minimum: 1
               isActive:
                 type: boolean
-              isAssumed:
-                type: boolean
+              priceSource:
+                type: string
+                enum: [ASLI, ASUMSI]
+              recipeSource:
+                type: string
+                enum: [ASUMSI_RESEP, KONFIRMASI_PIC]
     responses:
       '200':
         description: Menu berhasil diperbarui
@@ -254,21 +273,33 @@
         application/json:
           schema:
             type: object
-            required: [name, unit, currentStock, minStock]
+            required: [name, unit, currentStock, minStock, criticalStock]
             properties:
+              code:
+                type: string
+                description: Kode unik, mis. BHN-16. Opsional, digenerate server jika kosong.
               name:
+                type: string
+              category:
                 type: string
               unit:
                 type: string
               currentStock:
                 type: number
                 minimum: 0
+              defaultOpeningStock:
+                type: number
+                minimum: 0
               minStock:
                 type: number
                 minimum: 0
-              isAssumed:
-                type: boolean
-                default: false
+                description: Batas waspada
+              criticalStock:
+                type: number
+                minimum: 0
+                description: Batas kritis; harus <= minStock
+              dataSource:
+                $ref: '../components.yaml#/schemas/DataSource'
     responses:
       '201':
         description: Bahan baku berhasil dibuat
@@ -309,11 +340,19 @@
                 type: string
               unit:
                 type: string
+              category:
+                type: string
+              defaultOpeningStock:
+                type: number
+                minimum: 0
               minStock:
                 type: number
                 minimum: 0
-              isAssumed:
-                type: boolean
+              criticalStock:
+                type: number
+                minimum: 0
+              dataSource:
+                $ref: '../components.yaml#/schemas/DataSource'
     responses:
       '200':
         description: Bahan baku berhasil diperbarui

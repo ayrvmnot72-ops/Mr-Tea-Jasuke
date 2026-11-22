@@ -34,6 +34,25 @@
             schema:
               $ref: '../components.yaml#/schemas/ErrorResponse'
 
+/config:
+  get:
+    tags: [System]
+    summary: Feature flag dan URL dasbor Streamlit untuk frontend
+    responses:
+      '200':
+        description: Konfigurasi aplikasi
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '../components.yaml#/schemas/AppConfig'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+
 /auth/login:
   post:
     tags: [Auth]

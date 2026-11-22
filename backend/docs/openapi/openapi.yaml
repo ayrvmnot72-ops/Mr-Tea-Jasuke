@@ -8,6 +8,8 @@ info:
 servers:
   - url: http://localhost:3000/api/v1
     description: Local Development Server
+  - url: https://REPLACE-ME.onrender.com/api/v1
+    description: Production (Render), ganti dengan URL backend setelah deploy
 
 tags:
   - name: System
@@ -25,6 +27,8 @@ security:
 paths:
   /health:
     $ref: './paths/auth-system.yaml#/~1health'
+  /config:
+    $ref: './paths/auth-system.yaml#/~1config'
   /auth/login:
     $ref: './paths/auth-system.yaml#/~1auth~1login'
   /auth/me:
@@ -43,6 +47,8 @@ paths:
     $ref: './paths/operations.yaml#/~1orders'
   /orders/{id}:
     $ref: './paths/operations.yaml#/~1orders~1{id}'
+  /orders/{id}/cancel:
+    $ref: './paths/operations.yaml#/~1orders~1{id}~1cancel'
   /stock:
     $ref: './paths/operations.yaml#/~1stock'
   /stock/low:
@@ -51,6 +57,12 @@ paths:
     $ref: './paths/operations.yaml#/~1stock~1incoming'
   /stock/movements:
     $ref: './paths/operations.yaml#/~1stock~1movements'
+  /stock/daily:
+    $ref: './paths/operations.yaml#/~1stock~1daily'
+  /stock/risk:
+    $ref: './paths/operations.yaml#/~1stock~1risk'
+  /shifts:
+    $ref: './paths/operations.yaml#/~1shifts'
   /shifts/current:
     $ref: './paths/operations.yaml#/~1shifts~1current'
   /shifts/open:
@@ -91,6 +103,22 @@ components:
       $ref: './components.yaml#/schemas/Ingredient'
     LowStockItem:
       $ref: './components.yaml#/schemas/LowStockItem'
+    StockRiskItem:
+      $ref: './components.yaml#/schemas/StockRiskItem'
+    DailyStockLog:
+      $ref: './components.yaml#/schemas/DailyStockLog'
+    AppConfig:
+      $ref: './components.yaml#/schemas/AppConfig'
+    MenuCategory:
+      $ref: './components.yaml#/schemas/MenuCategory'
+    DataSource:
+      $ref: './components.yaml#/schemas/DataSource'
+    StockStatus:
+      $ref: './components.yaml#/schemas/StockStatus'
+    PaymentMethod:
+      $ref: './components.yaml#/schemas/PaymentMethod'
+    Pagination:
+      $ref: './components.yaml#/schemas/Pagination'
     StockMovement:
       $ref: './components.yaml#/schemas/StockMovement'
     OrderItem:
@@ -105,8 +133,16 @@ components:
       $ref: './components.yaml#/schemas/DailyRecap'
     ForecastResult:
       $ref: './components.yaml#/schemas/ForecastResult'
+    ModelMetric:
+      $ref: './components.yaml#/schemas/ModelMetric'
+    Intent:
+      $ref: './components.yaml#/schemas/Intent'
+    ChatSource:
+      $ref: './components.yaml#/schemas/ChatSource'
     ChatResponse:
       $ref: './components.yaml#/schemas/ChatResponse'
+    InferenceLog:
+      $ref: './components.yaml#/schemas/InferenceLog'
   responses:
     BadRequest:
       $ref: './components.yaml#/responses/BadRequest'
