@@ -10,11 +10,13 @@
         application/json:
           schema:
             type: object
-            required: [channel, items]
+            required: [channel, paymentMethod, items]
             properties:
               channel:
                 type: string
                 enum: [STORE, SHOPEE_FOOD]
+              paymentMethod:
+                $ref: '../components.yaml#/schemas/PaymentMethod'
               items:
                 type: array
                 minItems: 1
@@ -75,6 +77,10 @@
           type: string
           enum: [STORE, SHOPEE_FOOD]
       - in: query
+        name: paymentMethod
+        schema:
+          $ref: '../components.yaml#/schemas/PaymentMethod'
+      - in: query
         name: page
         schema:
           type: integer
@@ -102,14 +108,7 @@
                           items:
                             $ref: '../components.yaml#/schemas/Order'
                         pagination:
-                          type: object
-                          properties:
-                            page:
-                              type: integer
-                            limit:
-                              type: integer
-                            total:
-                              type: integer
+                          $ref: '../components.yaml#/schemas/Pagination'
       '400':
         $ref: '../components.yaml#/responses/BadRequest'
       '401':
@@ -141,6 +140,41 @@
         $ref: '../components.yaml#/responses/Unauthorized'
       '404':
         $ref: '../components.yaml#/responses/NotFound'
+
+/orders/{id}/cancel:
+  post:
+    tags: [Orders (PoS)]
+    summary: Batalkan pesanan, kembalikan stok bahan baku dalam satu transaksi DB (Khusus OWNER)
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Pesanan dibatalkan (status CANCELLED) dan stok dikembalikan
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '../components.yaml#/schemas/Order'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components.yaml#/responses/NotFound'
+      '409':
+        description: Pesanan sudah dibatalkan atau shift-nya sudah CLOSED
+        content:
+          application/json:
+            schema:
+              $ref: '../components.yaml#/schemas/ErrorResponse'
 
 /stock:
   get:
@@ -273,6 +307,110 @@
       '403':
         $ref: '../components.yaml#/responses/Forbidden'
 
+/stock/daily:
+  get:
+    tags: [Stock]
+    summary: Log stok harian per bahan (padanan 5_log_stok_harian_bahan) (Khusus OWNER)
+    parameters:
+      - in: query
+        name: date
+        required: true
+        schema:
+          type: string
+          format: date
+          example: '2026-09-01'
+      - in: query
+        name: ingredientId
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Stok awal, masuk, pemakaian, stok akhir sistem/fisik, selisih, dan status per bahan
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '../components.yaml#/schemas/DailyStockLog'
+      '400':
+        $ref: '../components.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components.yaml#/responses/Forbidden'
+
+/stock/risk:
+  get:
+    tags: [Stock]
+    summary: Prediksi risiko out-of-stock per bahan (opsional T13, di balik feature flag stockRiskModel)
+    responses:
+      '200':
+        description: Daftar risiko stok per bahan dari FastAPI
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '../components.yaml#/schemas/StockRiskItem'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+      '404':
+        description: Fitur dinonaktifkan (kode FEATURE_DISABLED)
+        content:
+          application/json:
+            schema:
+              $ref: '../components.yaml#/schemas/ErrorResponse'
+      '503':
+        description: Layanan AI tidak tersedia (kode AI_UNAVAILABLE); fitur stok lain tetap berjalan
+        content:
+          application/json:
+            schema:
+              $ref: '../components.yaml#/schemas/ErrorResponse'
+
+/shifts:
+  get:
+    tags: [Shifts & Recaps]
+    summary: Daftar shift dengan filter tanggal dan status
+    parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum: [OPEN, CLOSED]
+    responses:
+      '200':
+        description: Daftar shift (tanpa stockCounts; ambil detail lewat /shifts/{id})
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '../components.yaml#/schemas/StandardResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '../components.yaml#/schemas/Shift'
+      '400':
+        $ref: '../components.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components.yaml#/responses/Unauthorized'
+
 /shifts/current:
   get:
     tags: [Shifts & Recaps]
@@ -352,6 +490,7 @@
             properties:
               counts:
                 type: array
+                description: Hasil hitung stok fisik; harus memuat seluruh bahan baku aktif
                 minItems: 1
                 items:
                   type: object
