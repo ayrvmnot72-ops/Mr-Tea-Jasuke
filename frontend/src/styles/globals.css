@@ -5,22 +5,27 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
-  Token warna Mr. Tea & Jasuke
-  - kertas  : latar netral sedikit kehijauan, bukan krem
-  - tinta   : teks utama hijau sangat gelap
-  - teh     : warna primer, seduhan teh pekat
-  - jagung  : aksen terbatas, hanya untuk nota PoS dan penanda shift aktif
+  Token warna Mr. Tea & Jasuke (Poster Brand)
+  - teh       : Tea Green      #56A73E  primary, hover #458B31, active #2E6B20
+  - mint      : Fresh Mint     #38D2A3  secondary accent
+  - teh-muda  : soft surface   #EBFBF5  latar lembut turunan Fresh Mint
+  - jagung    : Corn Yellow    #F4D026  aksen Jasuke
+  - amber     : Warm Amber     #F39C12  aksen kedua
+  - kertas    : canvas #F4FBF8, kartu #FFFFFF
+  - tinta     : Dark CTA #111827, subteks #1F5654
 */
 :root {
   --radius: 0.5rem;
 
-  --kertas: #f6f7f4;
-  --tinta: #1b2420;
-  --teh: #8a3b12;
-  --teh-tua: #6e2d0c;
-  --teh-muda: #f6e7dc;
-  --jagung: #f2b705;
-  --jagung-muda: #fff3c4;
+  --teh: #56A73E;
+  --teh-hover: #458B31;
+  --teh-tua: #2E6B20;
+  --mint: #38D2A3;
+  --teh-muda: #EBFBF5;
+  --jagung: #F4D026;
+  --jagung-muda: #FFFBEB;
+  --amber: #F39C12;
+  --amber-muda: #FEF3E2;
 
   --ok: #1f7a4d;
   --ok-muda: #ddf1e5;
@@ -35,23 +40,28 @@
   --shopee: #b2410f;
   --shopee-muda: #fff0e6;
 
+  --kertas: #F4FBF8;
+  --kertas-card: #FFFFFF;
+  --tinta: #111827;
+  --tinta-muda: #1F5654;
+
   --background: var(--kertas);
   --foreground: var(--tinta);
-  --card: #ffffff;
+  --card: var(--kertas-card);
   --card-foreground: var(--tinta);
-  --popover: #ffffff;
+  --popover: var(--kertas-card);
   --popover-foreground: var(--tinta);
   --primary: var(--teh);
-  --primary-foreground: #fff8f0;
-  --secondary: #eceee8;
+  --primary-foreground: #FFFFFF;
+  --secondary: var(--teh-muda);
   --secondary-foreground: var(--tinta);
-  --muted: #eceee8;
-  --muted-foreground: #58635d;
-  --accent: #e6e9e1;
+  --muted: var(--teh-muda);
+  --muted-foreground: var(--tinta-muda);
+  --accent: var(--teh-muda);
   --accent-foreground: var(--tinta);
   --destructive: var(--bahaya);
-  --border: #dadfd6;
-  --input: #c9d0c4;
+  --border: #D6E9DC;
+  --input: #B6DCC4;
   --ring: var(--teh);
 }
 
@@ -78,12 +88,18 @@
   --color-ring: var(--ring);
 
   --color-tinta: var(--tinta);
+  --color-tinta-muda: var(--tinta-muda);
   --color-kertas: var(--kertas);
+  --color-kertas-card: var(--kertas-card);
   --color-teh: var(--teh);
+  --color-teh-hover: var(--teh-hover);
   --color-teh-tua: var(--teh-tua);
   --color-teh-muda: var(--teh-muda);
+  --color-mint: var(--mint);
   --color-jagung: var(--jagung);
   --color-jagung-muda: var(--jagung-muda);
+  --color-amber: var(--amber);
+  --color-amber-muda: var(--amber-muda);
   --color-ok: var(--ok);
   --color-ok-muda: var(--ok-muda);
   --color-warn: var(--warn);

@@ -4,6 +4,7 @@ import { ErrorBoundary } from "@/components/feedback/ErrorBoundary"
 import { NetworkBanners } from "@/components/feedback/NetworkBanners"
 import { PageSkeleton } from "@/components/feedback/states"
 import { useOnboarding } from "@/features/onboarding/tour"
+import { ChatbotPopup } from "@/features/assistant/ChatbotPopup"
 import { BottomNav } from "./BottomNav"
 import { BrandMark } from "./BrandMark"
 import { ShiftChip } from "./ShiftChip"
@@ -40,6 +41,7 @@ export function AppShell() {
         </main>
         <BottomNav className="lg:hidden" />
       </div>
+      <ChatbotPopup />
     </div>
   )
 }
