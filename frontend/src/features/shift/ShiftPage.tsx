@@ -48,7 +48,13 @@ function ShiftAktif({ shift }: { shift: Shift }) {
       <div className="mt-6 grid gap-3 sm:grid-cols-3">
         <AksiBesar to="/pos" icon={CupSoda} judul="Catat pesanan" ket="Buka PoS untuk pesanan Toko dan Shopee Food" utama />
         <AksiBesar to="/stok/barang-masuk" icon={PackagePlus} judul="Catat barang masuk" ket="Tambah stok setelah belanja bahan" />
-        <AksiBesar to="/shift/tutup" icon={ClipboardCheck} judul="Tutup shift" ket="Hitung stok fisik dan lihat selisihnya" tour="tutup-shift" />
+        <AksiBesar
+          to="/shift/tutup"
+          icon={ClipboardCheck}
+          judul="Tutup shift"
+          ket="Hitung stok fisik dan lihat selisihnya"
+          tour="tutup-shift"
+        />
       </div>
     </>
   )
@@ -63,22 +69,40 @@ function Angka({ label, nilai }: { label: string; nilai: string }) {
   )
 }
 
-function AksiBesar({ to, icon: Icon, judul, ket, utama, tour }: { to: string; icon: React.ElementType; judul: string; ket: string; utama?: boolean; tour?: string }) {
+function AksiBesar({
+  to,
+  icon: Icon,
+  judul,
+  ket,
+  utama,
+  tour,
+}: {
+  to: string
+  icon: React.ElementType
+  judul: string
+  ket: string
+  utama?: boolean
+  tour?: string
+}) {
   return (
     <Link
       to={to}
       data-tour={tour}
       className={cn(
         "group flex items-start gap-3 rounded-xl border p-4 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-        utama ? "border-teh bg-teh text-primary-foreground hover:bg-teh-tua" : "bg-card hover:border-teh/40 hover:bg-teh-muda/40",
+        utama
+          ? "border-cta bg-cta text-cta-foreground hover:border-cta hover:bg-cta/85"
+          : "bg-card hover:border-teh/40 hover:bg-teh-muda/40",
       )}
     >
-      <span className={cn("grid size-10 shrink-0 place-items-center rounded-lg", utama ? "bg-white/15" : "bg-teh-muda text-teh")}>
+      <span
+        className={cn("grid size-10 shrink-0 place-items-center rounded-lg", utama ? "bg-cta-foreground/15" : "bg-teh-muda text-teh-tua")}
+      >
         <Icon className="size-5" aria-hidden />
       </span>
       <span>
         <span className="block font-semibold">{judul}</span>
-        <span className={cn("mt-0.5 block text-sm", utama ? "text-primary-foreground/80" : "text-muted-foreground")}>{ket}</span>
+        <span className={cn("mt-0.5 block text-sm", utama ? "text-cta-muted-foreground" : "text-muted-foreground")}>{ket}</span>
       </span>
     </Link>
   )
@@ -124,11 +148,13 @@ function BukaShift() {
           className="lg:col-start-1 lg:row-start-1"
           title="Stok awal"
           bodyClassName="p-0 md:p-0"
-          action={pv?.sumber && (
-            <Link to={`/shift/${pv.sumber.shiftId}/rekap`} className="text-sm font-medium text-teh hover:underline">
-              Lihat rekap shift sebelumnya
-            </Link>
-          )}
+          action={
+            pv?.sumber && (
+              <Link to={`/shift/${pv.sumber.shiftId}/rekap`} className="text-sm font-medium text-teh-tua hover:underline">
+                Lihat rekap shift sebelumnya
+              </Link>
+            )
+          }
         >
           <p className="border-b px-4 py-3 text-sm text-muted-foreground">
             {pv?.sumber
@@ -137,7 +163,9 @@ function BukaShift() {
           </p>
           <div>
             {isLoading || !pv ? (
-              <div className="p-4"><ListSkeleton rows={6} /></div>
+              <div className="p-4">
+                <ListSkeleton rows={6} />
+              </div>
             ) : (
               <ResponsiveTable
                 dense
@@ -147,7 +175,17 @@ function BukaShift() {
                 rowKey={(r) => r.bahanId}
                 columns={[
                   { key: "nama", header: "Bahan", cell: (r) => r.namaBahan, mobile: "title" },
-                  { key: "jumlah", header: "Stok awal", align: "right", mobile: "aside", cell: (r) => <span className="num font-semibold">{angka(r.jumlah, r.presisi)} <span className="font-normal text-muted-foreground">{r.satuan}</span></span> },
+                  {
+                    key: "jumlah",
+                    header: "Stok awal",
+                    align: "right",
+                    mobile: "aside",
+                    cell: (r) => (
+                      <span className="num font-semibold">
+                        {angka(r.jumlah, r.presisi)} <span className="font-normal text-muted-foreground">{r.satuan}</span>
+                      </span>
+                    ),
+                  },
                 ]}
               />
             )}
@@ -157,23 +195,40 @@ function BukaShift() {
         <div className="contents lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:grid lg:gap-3">
           <fieldset className="order-first rounded-xl border bg-card p-4 lg:order-none">
             <legend className="sr-only">Shift yang dibuka</legend>
-            <p className="text-sm font-semibold" aria-hidden>Shift yang dibuka</p>
+            <p className="text-sm font-semibold" aria-hidden>
+              Shift yang dibuka
+            </p>
             <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Nama shift">
-              {SHIFTS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  role="radio"
-                  aria-checked={nama === s}
-                  onClick={() => setNama(s)}
-                  className={cn(
-                    "h-11 rounded-lg border text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                    nama === s ? "border-teh bg-teh text-primary-foreground" : "bg-background hover:bg-accent",
-                  )}
-                >
-                  {namaShiftLabel[s]}
-                </button>
-              ))}
+              {SHIFTS.map((s) => {
+                const aktif = nama === s
+                const gaya =
+                  s === "pagi"
+                    ? aktif
+                      ? "border-amber bg-amber text-tinta"
+                      : "border-amber/40 bg-amber-muda/40 hover:bg-amber-muda"
+                    : s === "siang"
+                      ? aktif
+                        ? "border-mint bg-mint text-tinta"
+                        : "border-mint/40 bg-teh-muda/40 hover:bg-teh-muda"
+                      : aktif
+                        ? "border-teh bg-teh text-tinta"
+                        : "border-teh/40 bg-teh-muda/40 hover:bg-teh-muda"
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    role="radio"
+                    aria-checked={aktif}
+                    onClick={() => setNama(s)}
+                    className={cn(
+                      "h-11 rounded-lg border text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                      gaya,
+                    )}
+                  >
+                    {namaShiftLabel[s]}
+                  </button>
+                )
+              })}
             </div>
             {pv && nama && nama !== pv.namaShiftUsulan && (
               <p className="mt-2 text-sm text-warn">Urutan hari ini menyarankan Shift {namaShiftLabel[pv.namaShiftUsulan]}.</p>

@@ -18,7 +18,7 @@ export function StockBell() {
       >
         <Bell className="size-[1.15rem]" />
         {menipis.length > 0 && (
-          <span className="num absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-bahaya px-1 text-[11px] font-bold text-white">
+          <span className="num absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-bahaya px-1 text-[11px] font-bold text-destructive-foreground">
             {menipis.length}
           </span>
         )}
@@ -26,7 +26,9 @@ export function StockBell() {
       <PopoverContent align="end" className="w-80 p-0">
         <div className="border-b px-4 py-3">
           <p className="font-semibold">Peringatan stok</p>
-          <p className="text-sm text-muted-foreground">{menipis.length ? `${menipis.length} bahan pada atau di bawah stok minimum.` : "Semua bahan di atas stok minimum."}</p>
+          <p className="text-sm text-muted-foreground">
+            {menipis.length ? `${menipis.length} bahan pada atau di bawah stok minimum.` : "Semua bahan di atas stok minimum."}
+          </p>
         </div>
         {menipis.length > 0 && (
           <ul className="max-h-72 divide-y overflow-auto">
@@ -42,7 +44,7 @@ export function StockBell() {
           </ul>
         )}
         <div className="border-t p-2">
-          <Link to="/stok?filter=menipis" className="block rounded-md px-2 py-1.5 text-sm font-medium text-teh hover:bg-accent">
+          <Link to="/stok?filter=menipis" className="block rounded-md px-2 py-1.5 text-sm font-medium text-teh-tua hover:bg-accent">
             Buka halaman stok
           </Link>
         </div>

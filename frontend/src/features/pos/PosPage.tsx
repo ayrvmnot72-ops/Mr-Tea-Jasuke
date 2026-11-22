@@ -57,7 +57,10 @@ export default function PosPage() {
     }
     const t = toast.loading("Memproses pesanan...")
     const berhasil = (p: Pesanan) => {
-      toast.success(`Pesanan ${p.nomor} tersimpan`, { id: t, description: `Total ${rupiah(p.total)}, kanal ${p.kanal === "toko" ? "Toko" : "Shopee Food"}.` })
+      toast.success(`Pesanan ${p.nomor} tersimpan`, {
+        id: t,
+        description: `Total ${rupiah(p.total)}, kanal ${p.kanal === "toko" ? "Toko" : "Shopee Food"}.`,
+      })
       cart.kosongkan()
       setDitandai([])
       setSheet(false)
@@ -78,7 +81,7 @@ export default function PosPage() {
           })
           return
         }
-        if (err.code === "STOCK_INSUFFICIENT") setDitandai(((err.data as { menuIds?: string[] })?.menuIds) ?? [])
+        if (err.code === "STOCK_INSUFFICIENT") setDitandai((err.data as { menuIds?: string[] })?.menuIds ?? [])
         toast.error("Pesanan belum tersimpan", {
           id: t,
           description: err.code === "STOCK_INSUFFICIENT" ? `${err.message} Kurangi jumlah atau hapus menu yang ditandai.` : err.message,
@@ -129,7 +132,7 @@ export default function PosPage() {
                 onClick={() => setFilter(f)}
                 className={cn(
                   "h-9 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                  filter === f ? "border-tinta bg-tinta text-white" : "bg-card text-foreground/80 hover:bg-accent",
+                  filter === f ? "border-cta bg-cta text-cta-foreground" : "bg-card text-foreground/80 hover:bg-accent",
                 )}
               >
                 {f === "semua" ? "Semua" : kategoriLabel[f]}
@@ -138,9 +141,20 @@ export default function PosPage() {
           </div>
           <div className="relative sm:ml-auto sm:w-60">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari menu" aria-label="Cari menu" className="h-9 bg-card pl-9" />
+            <Input
+              value={cari}
+              onChange={(e) => setCari(e.target.value)}
+              placeholder="Cari menu"
+              aria-label="Cari menu"
+              className="h-9 bg-card pl-9"
+            />
             {cari && (
-              <button type="button" onClick={() => setCari("")} className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground" aria-label="Hapus pencarian">
+              <button
+                type="button"
+                onClick={() => setCari("")}
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+                aria-label="Hapus pencarian"
+              >
                 <X className="size-4" />
               </button>
             )}
@@ -151,7 +165,9 @@ export default function PosPage() {
           <ErrorState error={error} onRetry={() => refetch()} />
         ) : isLoading ? (
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Skeleton key={i} className="h-24 rounded-xl" />
+            ))}
           </div>
         ) : daftar.length === 0 ? (
           <EmptyState title={cari ? `Tidak ada menu "${cari}"` : "Belum ada menu aktif"}>
@@ -177,16 +193,35 @@ export default function PosPage() {
 
       {/* Bar ringkas di ponsel, di atas bottom navigation (POS-09) */}
       <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 px-3 pb-2 lg:hidden">
-        <div className={cn("mx-auto flex max-w-lg items-stretch gap-2 rounded-2xl border bg-tinta p-1.5 text-white shadow-lg shadow-tinta/15 transition-transform", !cart.items.length && "translate-y-[150%]")} aria-hidden={!cart.items.length}>
-          <button type="button" onClick={() => setSheet(true)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 text-left focus-visible:ring-2 focus-visible:ring-jagung focus-visible:outline-none" tabIndex={cart.items.length ? 0 : -1}>
-            <span className="num grid size-8 shrink-0 place-items-center rounded-full bg-jagung text-sm font-bold text-tinta">{jumlahItem}</span>
+        <div
+          className={cn(
+            "mx-auto flex max-w-lg items-stretch gap-2 rounded-2xl border border-cta bg-cta p-1.5 text-cta-foreground shadow-lg shadow-black/15 transition-transform",
+            !cart.items.length && "translate-y-[150%]",
+          )}
+          aria-hidden={!cart.items.length}
+        >
+          <button
+            type="button"
+            onClick={() => setSheet(true)}
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 text-left focus-visible:ring-2 focus-visible:ring-jagung focus-visible:outline-none"
+            tabIndex={cart.items.length ? 0 : -1}
+          >
+            <span className="num grid size-8 shrink-0 place-items-center rounded-full bg-jagung text-sm font-bold text-jagung-tua">
+              {jumlahItem}
+            </span>
             <span className="min-w-0">
-              <span className="block text-xs text-white/70">Lihat nota</span>
+              <span className="block text-xs text-cta-muted-foreground">Lihat nota</span>
               <span className="num block truncate text-lg leading-tight font-bold">{rupiah(total)}</span>
             </span>
-            <ChevronUp className="ml-auto size-4 text-white/60" aria-hidden />
+            <ChevronUp className="ml-auto size-4 text-cta-muted-foreground" aria-hidden />
           </button>
-          <Button onClick={simpan} disabled={notaProps.disabled} size="lg" className="h-12 rounded-xl bg-jagung px-5 text-base font-bold text-tinta hover:bg-jagung/90" tabIndex={cart.items.length ? 0 : -1}>
+          <Button
+            onClick={simpan}
+            disabled={notaProps.disabled}
+            size="lg"
+            className="h-12 rounded-xl bg-jagung px-5 text-base font-bold text-jagung-tua hover:bg-jagung/90"
+            tabIndex={cart.items.length ? 0 : -1}
+          >
             {buat.isPending && <Spinner />}
             Simpan
           </Button>
@@ -194,7 +229,10 @@ export default function PosPage() {
       </div>
 
       <Sheet open={sheet} onOpenChange={setSheet}>
-        <SheetContent side="bottom" className="max-h-[88dvh] gap-0 overflow-y-auto rounded-t-2xl bg-background p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+        <SheetContent
+          side="bottom"
+          className="max-h-[88dvh] gap-0 overflow-y-auto rounded-t-2xl bg-background p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]"
+        >
           <SheetTitle className="sr-only">Nota pesanan</SheetTitle>
           <SheetDescription className="sr-only">Ubah jumlah atau kanal sebelum menyimpan pesanan</SheetDescription>
           <Nota {...notaProps} withKanal />
@@ -234,7 +272,9 @@ function MenuTile({ menu, qty, onAdd }: { menu: Menu; qty: number; onAdd: () => 
         {habis && <span className="text-xs font-semibold text-bahaya">Bahan kurang</span>}
       </span>
       {qty > 0 && (
-        <span className="num absolute top-2.5 right-2.5 grid h-6 min-w-6 place-items-center rounded-full bg-teh px-1.5 text-xs font-bold text-primary-foreground">{qty}</span>
+        <span className="num absolute top-2.5 right-2.5 grid h-6 min-w-6 place-items-center rounded-full bg-teh px-1.5 text-xs font-bold text-primary-foreground">
+          {qty}
+        </span>
       )}
     </button>
   )

@@ -4,9 +4,25 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#F6F7F4" />
+    <meta name="theme-color" content="#F5FBF8" />
     <meta name="description" content="Pencatatan penjualan, stok, dan serah terima shift Mr. Tea & Jasuke" />
     <title>Mr. Tea & Jasuke</title>
+    <script>
+      // Anti-flicker: default Terang, hanya Gelap bila eksplisit dipilih atau "sistem" + OS gelap.
+      ;(() => {
+        try {
+          var gelap = false
+          var mentah = localStorage.getItem("mrtea-tema:v2")
+          if (mentah) {
+            var p = (JSON.parse(mentah) || {}).state || {}
+            gelap = p.pilihan === "gelap" || (p.pilihan === "sistem" && matchMedia("(prefers-color-scheme: dark)").matches)
+          }
+          document.documentElement.classList.toggle("dark", gelap)
+          document.documentElement.style.colorScheme = gelap ? "dark" : "light"
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", gelap ? "#0D1512" : "#F5FBF8")
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -11,7 +11,7 @@ export function Sidebar({ className }: { className?: string }) {
   const { minta, dialog } = useLogoutWithGuard()
   if (!pengguna) return null
   return (
-    <aside className={cn("flex-col border-r bg-card/70", className)} aria-label="Navigasi utama">
+    <aside className={cn("flex-col border-r bg-card", className)} aria-label="Navigasi utama">
       <div className="px-5 pt-5 pb-4">
         <BrandMark />
       </div>
@@ -28,7 +28,8 @@ export function Sidebar({ className }: { className?: string }) {
                     className={({ isActive }) =>
                       cn(
                         "relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium text-foreground/80 transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                        isActive && "bg-teh-muda text-teh-tua before:absolute before:top-1.5 before:bottom-1.5 before:-left-3 before:w-[3px] before:rounded-r before:bg-teh hover:bg-teh-muda",
+                        isActive &&
+                          "border border-teh/35 bg-secondary text-secondary-foreground before:absolute before:top-1.5 before:bottom-1.5 before:-left-3 before:w-[3px] before:rounded-r before:bg-teh hover:bg-secondary",
                       )
                     }
                   >
@@ -42,7 +43,9 @@ export function Sidebar({ className }: { className?: string }) {
         ))}
       </nav>
       <div className="flex items-center gap-3 border-t px-4 py-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-teh text-sm font-bold text-primary-foreground">{inisial(pengguna.nama)}</span>
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-teh text-sm font-bold text-primary-foreground">
+          {inisial(pengguna.nama)}
+        </span>
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate text-sm font-semibold">{pengguna.nama}</p>
           <p className="text-xs text-muted-foreground capitalize">{pengguna.peran}</p>
