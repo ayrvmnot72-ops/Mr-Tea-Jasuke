@@ -204,14 +204,14 @@ function BukaShift() {
                 const gaya =
                   s === "pagi"
                     ? aktif
-                      ? "border-amber bg-amber text-tinta"
-                      : "border-amber/40 bg-amber-muda/40 hover:bg-amber-muda"
+                      ? "border-warn bg-warn text-tinta-tetap"
+                      : "border-warn/40 bg-warn-muda/40 hover:bg-warn-muda"
                     : s === "siang"
                       ? aktif
-                        ? "border-mint bg-mint text-tinta"
-                        : "border-mint/40 bg-teh-muda/40 hover:bg-teh-muda"
+                        ? "border-ok bg-ok text-tinta-tetap"
+                        : "border-ok/40 bg-ok-muda/40 hover:bg-ok-muda"
                       : aktif
-                        ? "border-teh bg-teh text-tinta"
+                        ? "border-teh bg-teh text-tinta-tetap"
                         : "border-teh/40 bg-teh-muda/40 hover:bg-teh-muda"
                 return (
                   <button
