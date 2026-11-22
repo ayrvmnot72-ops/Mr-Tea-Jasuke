@@ -22,12 +22,7 @@ export function PilihTema({ className, ringkas = false, ...div }: ComponentProps
   }
 
   const saatTekan = (e: KeyboardEvent<HTMLButtonElement>, indeks: number) => {
-    const arah =
-      e.key === "ArrowLeft" || e.key === "ArrowUp"
-        ? -1
-        : e.key === "ArrowRight" || e.key === "ArrowDown"
-          ? 1
-          : 0
+    const arah = e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : 0
     if (arah !== 0) {
       e.preventDefault()
       return aktifkan(indeks + arah)
@@ -65,8 +60,8 @@ export function PilihTema({ className, ringkas = false, ...div }: ComponentProps
           className={cn(
             "grid h-11 place-items-center gap-1.5 rounded-lg border px-3.5 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none",
             pilihan === p.nilai
-              ? "border-teh bg-teh-muda font-medium text-tinta"
-              : "border-border text-muted-foreground hover:text-tinta",
+              ? "border-teh bg-secondary font-medium text-secondary-foreground"
+              : "border-border text-muted-foreground hover:text-foreground",
           )}
         >
           <p.Ikon className="size-4 shrink-0" aria-hidden />

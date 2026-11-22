@@ -1,7 +1,9 @@
 export type PilihanTema = "terang" | "gelap" | "sistem"
 export type TemaTerurai = Exclude<PilihanTema, "sistem">
 
-const WARNA_META: Record<TemaTerurai, string> = { terang: "#F4FBF8", gelap: "#111827" }
+const WARNA_META: Record<TemaTerurai, string> = { terang: "#F5FBF8", gelap: "#0D1512" }
+const KUNCI_PERSIST = "mrtea-tema:v2"
+const KUNCI_LAMA = "mrtea-tema"
 let hentikanListener: (() => void) | undefined
 
 export function resolusiTema(pilihan: PilihanTema, osGelap: boolean): TemaTerurai {
@@ -22,7 +24,6 @@ export function dengarkanTemaSistem(pilihan: PilihanTema, saatBerubah: () => voi
   hentikanListener?.()
   hentikanListener = undefined
   if (pilihan !== "sistem" || typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {}
-
   const media = window.matchMedia("(prefers-color-scheme: dark)")
   const listener = () => saatBerubah()
   media.addEventListener("change", listener)
@@ -32,3 +33,10 @@ export function dengarkanTemaSistem(pilihan: PilihanTema, saatBerubah: () => voi
   }
   return hentikanListener
 }
+
+export function bersihkanPreferensiTema() {
+  if (typeof window === "undefined") return
+  window.localStorage.removeItem(KUNCI_LAMA)
+}
+
+export { KUNCI_PERSIST }

@@ -4,29 +4,22 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/*
-  Token warna Mr. Tea & Jasuke (Poster Brand)
-  - teh       : Tea Green      #56A73E  primary, hover #458B31, active #2E6B20
-  - mint      : Fresh Mint     #38D2A3  secondary accent
-  - teh-muda  : soft surface   #EBFBF5  latar lembut turunan Fresh Mint
-  - jagung    : Corn Yellow    #F4D026  aksen Jasuke
-  - amber     : Warm Amber     #F39C12  aksen kedua
-  - kertas    : canvas #F4FBF8, kartu #FFFFFF
-  - tinta     : Dark CTA #111827, subteks #1F5654
-*/
 :root {
   --radius: 0.5rem;
-
-  --teh: #56A73E;
-  --teh-hover: #458B31;
-  --teh-tua: #2E6B20;
-  --mint: #38D2A3;
-  --teh-muda: #EBFBF5;
-  --jagung: #F4D026;
-  --jagung-muda: #FFFBEB;
-  --amber: #F39C12;
-  --amber-muda: #FEF3E2;
-
+  --teh: #56a73e;
+  --teh-hover: #458b31;
+  --teh-tua: #1f5e16;
+  --teh-muda: #ebf7e6;
+  --mint: #38d2a3;
+  --mint-muda: #e6faf3;
+  --mint-tua: #0f5e49;
+  --jagung: #f4d026;
+  --jagung-muda: #fefce8;
+  --jagung-border: #fde047;
+  --jagung-tua: #854d0e;
+  --amber: #f39c12;
+  --amber-muda: #fef3e2;
+  --amber-tua: #854d0e;
   --ok: #1f7a4d;
   --ok-muda: #ddf1e5;
   --warn: #9a5800;
@@ -35,16 +28,12 @@
   --bahaya-muda: #fde4e1;
   --info: #1e4fa3;
   --info-muda: #e2eafa;
-
-  /* Kanal Shopee Food: oranye bata agar beda dari teh, dengan teks putih tetap AA */
   --shopee: #b2410f;
   --shopee-muda: #fff0e6;
-
-  --kertas: #F4FBF8;
-  --kertas-card: #FFFFFF;
+  --kertas: #f5fbf8;
+  --kertas-card: #ffffff;
   --tinta: #111827;
-  --tinta-muda: #1F5654;
-
+  --tinta-muda: #4b635b;
   --background: var(--kertas);
   --foreground: var(--tinta);
   --card: var(--kertas-card);
@@ -52,22 +41,93 @@
   --popover: var(--kertas-card);
   --popover-foreground: var(--tinta);
   --primary: var(--teh);
-  --primary-foreground: #FFFFFF;
+  /* ponytail: foreground dark karena putih pada Tea Green #56A73E hanya 3:1; kembali putih bila brand primer digelapkan hingga AA. */
+  --primary-foreground: #111827;
   --secondary: var(--teh-muda);
-  --secondary-foreground: var(--tinta);
+  --secondary-foreground: var(--teh-tua);
   --muted: var(--teh-muda);
   --muted-foreground: var(--tinta-muda);
   --accent: var(--teh-muda);
+  --accent-foreground: var(--teh-tua);
+  --destructive: var(--bahaya);
+  --destructive-foreground: #ffffff;
+  --cta: #111827;
+  --cta-foreground: #ffffff;
+  --cta-muted-foreground: #b9c9c1;
+  --ok-foreground: #111827;
+  --shopee-foreground: #ffffff;
+  --border: #dcf2e7;
+  --input: #dcf2e7;
+  --ring: var(--teh);
+  --dashboard-level-0: #ebf7e6;
+  --dashboard-level-1: #bde6ae;
+  --dashboard-level-2: #83cc6b;
+  --dashboard-level-3: #56a73e;
+  --dashboard-level-4: #1f5e16;
+}
+
+.dark {
+  --teh: #5ec444;
+  --teh-hover: #4eb335;
+  --teh-tua: #9df08a;
+  --teh-muda: #1b3622;
+  --mint: #38d2a3;
+  --mint-muda: #12332a;
+  --mint-tua: #6ee7c8;
+  --jagung: #facc15;
+  --jagung-muda: #2e260e;
+  --jagung-border: #715a12;
+  --jagung-tua: #fde047;
+  --amber: #f59e0b;
+  --amber-muda: #33210b;
+  --amber-tua: #fcd34d;
+  --ok: #6ee7c8;
+  --ok-muda: #12332a;
+  --warn: #fcd34d;
+  --warn-muda: #33210b;
+  --bahaya: #fca5a5;
+  --bahaya-muda: #3a1b1b;
+  --info: #93c5fd;
+  --info-muda: #182c43;
+  --shopee: #fb923c;
+  --shopee-muda: #3a210f;
+  --kertas: #0d1512;
+  --kertas-card: #14201b;
+  --tinta: #f3faf6;
+  --tinta-muda: #9eb8ac;
+  --background: var(--kertas);
+  --foreground: var(--tinta);
+  --card: var(--kertas-card);
+  --card-foreground: var(--tinta);
+  --popover: var(--kertas-card);
+  --popover-foreground: var(--tinta);
+  --primary: var(--teh);
+  --primary-foreground: #0d1512;
+  --secondary: var(--teh-muda);
+  --secondary-foreground: var(--teh-tua);
+  --muted: var(--elevated, #1b2c25);
+  --muted-foreground: var(--tinta-muda);
+  --accent: #1b2c25;
   --accent-foreground: var(--tinta);
   --destructive: var(--bahaya);
-  --border: #D6E9DC;
-  --input: #B6DCC4;
+  --destructive-foreground: #3a1b1b;
+  --cta: #1b2c25;
+  --cta-foreground: #f3faf6;
+  --cta-muted-foreground: #a9c2b5;
+  --ok-foreground: #0d1512;
+  --shopee-foreground: #3a210f;
+  --border: #243830;
+  --input: #243830;
   --ring: var(--teh);
+  --dashboard-level-0: #16281f;
+  --dashboard-level-1: #1f4931;
+  --dashboard-level-2: #2e7141;
+  --dashboard-level-3: #5ec444;
+  --dashboard-level-4: #9df08a;
 }
 
 @theme inline {
   --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
-
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -83,10 +143,15 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-cta: var(--cta);
+  --color-cta-foreground: var(--cta-foreground);
+  --color-cta-muted-foreground: var(--cta-muted-foreground);
+  --color-ok-foreground: var(--ok-foreground);
+  --color-shopee-foreground: var(--shopee-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-
   --color-tinta: var(--tinta);
   --color-tinta-muda: var(--tinta-muda);
   --color-kertas: var(--kertas);
@@ -96,10 +161,15 @@
   --color-teh-tua: var(--teh-tua);
   --color-teh-muda: var(--teh-muda);
   --color-mint: var(--mint);
+  --color-mint-muda: var(--mint-muda);
+  --color-mint-tua: var(--mint-tua);
   --color-jagung: var(--jagung);
   --color-jagung-muda: var(--jagung-muda);
+  --color-jagung-border: var(--jagung-border);
+  --color-jagung-tua: var(--jagung-tua);
   --color-amber: var(--amber);
   --color-amber-muda: var(--amber-muda);
+  --color-amber-tua: var(--amber-tua);
   --color-ok: var(--ok);
   --color-ok-muda: var(--ok-muda);
   --color-warn: var(--warn);
@@ -110,7 +180,6 @@
   --color-info-muda: var(--info-muda);
   --color-shopee: var(--shopee);
   --color-shopee-muda: var(--shopee-muda);
-
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -128,40 +197,81 @@
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "ss01";
   }
-  h1, h2, h3 {
+  h1,
+  h2,
+  h3 {
     text-wrap: balance;
   }
   p {
     text-wrap: pretty;
   }
 }
-
 @utility num {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum", "ss01";
 }
-
-/* Tepi bawah nota bergerigi, satu-satunya ornamen di aplikasi */
 @utility nota-edge {
   --gigi: 10px;
   mask:
     linear-gradient(#000 0 0) top / 100% calc(100% - var(--gigi)) no-repeat,
-    radial-gradient(circle at 50% 100%, transparent calc(var(--gigi) / 2 - 0.5px), #000 calc(var(--gigi) / 2))
-      bottom / var(--gigi) var(--gigi) repeat-x;
+    radial-gradient(circle at 50% 100%, transparent calc(var(--gigi) / 2 - 0.5px), #000 calc(var(--gigi) / 2)) bottom / var(--gigi)
+      var(--gigi) repeat-x;
+}
+
+.heat-0,
+.heat-1,
+.heat-2,
+.heat-3,
+.heat-4 {
+  background: var(--dashboard-level-0);
+  color: var(--foreground);
+}
+.heat-1 {
+  background: var(--dashboard-level-1);
+}
+.heat-2 {
+  background: var(--dashboard-level-2);
+}
+.heat-3 {
+  background: var(--dashboard-level-3);
+  color: var(--primary-foreground);
+}
+.heat-4 {
+  background: var(--dashboard-level-4);
+  color: var(--primary-foreground);
+}
+.dark .heat-4 {
+  color: #0d1512;
+}
+.heat-swatch-0 {
+  background: var(--dashboard-level-0);
+}
+.heat-swatch-1 {
+  background: var(--dashboard-level-1);
+}
+.heat-swatch-2 {
+  background: var(--dashboard-level-2);
+}
+.heat-swatch-3 {
+  background: var(--dashboard-level-3);
+}
+.heat-swatch-4 {
+  background: var(--dashboard-level-4);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
 }
-
-/* driver.js disesuaikan dengan token aplikasi */
 .driver-popover {
   font-family: var(--font-sans);
   border-radius: 12px;
   color: var(--tinta);
+  background: var(--card);
 }
 .driver-popover-title {
   font-size: 1rem;
@@ -178,10 +288,9 @@
 }
 .driver-popover-next-btn {
   background: var(--teh) !important;
-  color: #fff8f0 !important;
+  color: var(--primary-foreground) !important;
   border-color: var(--teh) !important;
 }
-
 @media print {
   .no-print {
     display: none !important;

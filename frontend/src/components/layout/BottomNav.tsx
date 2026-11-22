@@ -16,16 +16,25 @@ export function BottomNav({ className }: { className?: string }) {
   const { utama, lainnya } = bottomNav(pengguna.peran)
   const lainnyaAktif = lainnya.some((i) => loc.pathname.startsWith(i.to))
 
-  const item = "flex h-full flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+  const item =
+    "flex h-full flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
   return (
     <>
       <nav
-        className={cn("no-print fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur", className)}
+        className={cn(
+          "no-print fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur",
+          className,
+        )}
         aria-label="Navigasi bawah"
       >
         <div className="mx-auto flex h-16 max-w-lg">
           {utama.map((it) => (
-            <NavLink key={it.to} to={it.to} data-tour={it.tour ? `${it.tour}-m` : undefined} className={({ isActive }) => cn(item, isActive && "text-teh")}>
+            <NavLink
+              key={it.to}
+              to={it.to}
+              data-tour={it.tour ? `${it.tour}-m` : undefined}
+              className={({ isActive }) => cn(item, isActive && "text-teh-tua")}
+            >
               {({ isActive }) => (
                 <>
                   <span className={cn("grid h-7 w-12 place-items-center rounded-full transition-colors", isActive && "bg-teh-muda")}>
@@ -36,7 +45,7 @@ export function BottomNav({ className }: { className?: string }) {
               )}
             </NavLink>
           ))}
-          <button type="button" className={cn(item, lainnyaAktif && "text-teh")} onClick={() => setOpen(true)} aria-haspopup="dialog">
+          <button type="button" className={cn(item, lainnyaAktif && "text-teh-tua")} onClick={() => setOpen(true)} aria-haspopup="dialog">
             <span className={cn("grid h-7 w-12 place-items-center rounded-full", lainnyaAktif && "bg-teh-muda")}>
               <Ellipsis className="size-5" aria-hidden />
             </span>
@@ -56,7 +65,9 @@ export function BottomNav({ className }: { className?: string }) {
                 <NavLink
                   to={it.to}
                   onClick={() => setOpen(false)}
-                  className={({ isActive }) => cn("flex h-12 items-center gap-3 rounded-lg px-3 font-medium hover:bg-accent", isActive && "bg-teh-muda text-teh-tua")}
+                  className={({ isActive }) =>
+                    cn("flex h-12 items-center gap-3 rounded-lg px-3 font-medium hover:bg-accent", isActive && "bg-teh-muda text-teh-tua")
+                  }
                 >
                   <it.icon className="size-5" aria-hidden />
                   {it.label}

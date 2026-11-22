@@ -22,7 +22,7 @@ export function NetworkBanners() {
 
   if (!online)
     return (
-      <div role="alert" className="no-print flex items-center gap-2 bg-bahaya px-4 py-2 text-sm font-medium text-white">
+      <div role="alert" className="no-print flex items-center gap-2 bg-bahaya px-4 py-2 text-sm font-medium text-destructive-foreground">
         <WifiOff className="size-4 shrink-0" aria-hidden />
         Koneksi terputus. Data belum bisa disimpan sampai internet kembali.
       </div>
