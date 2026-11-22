@@ -4,6 +4,10 @@
   post:
     tags: [AI Proxy]
     summary: Minta perkiraan belanja bahan baku besok via FastAPI (Khusus OWNER)
+    description: |
+      Express menyusun input FastAPI sendiri (stok saat ini, minStock/criticalStock, dan riwayat pemakaian
+      harian dari database) sehingga frontend hanya mengirim targetDate. Hanya H+1 yang didukung;
+      targetDate lain menghasilkan 400. Hasil disimpan sebagai InferenceLog bertipe FORECAST.
     requestBody:
       required: false
       content:
@@ -74,6 +78,10 @@
   post:
     tags: [AI Proxy]
     summary: Kirim pertanyaan ke Asisten Toko via FastAPI & simpan InferenceLog
+    description: |
+      Express membuat sessionId bila kosong, menyusun context (stok, omzet, menu terlaris) dan
+      6 giliran terakhir sesi, lalu meneruskan ke FastAPI. Pertanyaan di luar konteks tetap 200 dengan
+      refused true. InferenceLog selalu disimpan, termasuk saat gagal (success false).
     requestBody:
       required: true
       content:

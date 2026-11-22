@@ -655,11 +655,23 @@ schemas:
 
   ForecastResult:
     type: object
+    description: >
+      Perkiraan pemakaian bahan baku harian. predictedQty adalah total pemakaian bahan pada targetDate,
+      sama dengan kolom kebutuhan_besok_aktual pada 5_log_stok_harian_bahan (pemakaian_sistem hari berikutnya).
+      Hanya H+1 yang didukung.
     properties:
       targetDate:
         type: string
         format: date
         example: '2026-11-15'
+      warnings:
+        type: array
+        description: >
+          Peringatan non-fatal, mis. riwayat kurang dari 7 hari sehingga fitur lag diambil dari dataset
+          pelatihan. Frontend menampilkannya di halaman Perkiraan Belanja.
+        items:
+          type: string
+        example: []
       modelVersion:
         type: string
         example: v1
@@ -695,16 +707,22 @@ schemas:
               example: gram
             predictedQty:
               type: number
-              example: 1340.0
+              description: Prediksi pemakaian pada targetDate, dalam satuan bahan
+              example: 3295.0
             currentStock:
               type: number
-              example: 800.0
+              example: 1192.3
+            minStock:
+              type: number
+              example: 4000.0
             recommendedRestock:
               type: number
-              example: 540.0
+              description: max(0, predictedQty + minStock - currentStock), dihitung FastAPI
+              example: 6102.7
 
   ModelMetric:
     type: object
+    description: MAE dan RMSE dihitung pada data uji berbasis urutan waktu (tanpa data leakage). Cara agregasi antar bahan didokumentasikan di README AI.
     properties:
       name:
         type: string

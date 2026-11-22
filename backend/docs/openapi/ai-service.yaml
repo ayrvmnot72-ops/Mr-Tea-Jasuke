@@ -2,12 +2,26 @@ openapi: 3.0.3
 info:
   title: Mr. Tea & Jasuke AI Service (FastAPI)
   version: 1.0.0
-  description: >
+  description: |
     Kontrak antara backend Express dan layanan AI FastAPI (W13, T3, T12).
-    Hanya Express yang memanggil layanan ini; frontend tidak pernah memanggilnya langsung.
-    Respons TIDAK memakai amplop { success, message, data, errors }; Express yang membungkusnya
-    dan menyimpan InferenceLog. Swagger UI tersedia di /docs.
-    Catatan: bentuk request (currentStock, context) adalah usulan dan perlu disetujui AE.
+
+    **Aturan umum**
+    - Hanya Express yang memanggil layanan ini; frontend tidak pernah memanggilnya langsung (T3).
+    - Autentikasi: header `X-Service-Token` berisi nilai env `AI_SERVICE_TOKEN` (sama di Express dan FastAPI,
+      tidak disimpan di repositori). Token salah atau kosong menghasilkan 401.
+    - Respons sukses TIDAK memakai amplop `{ success, message, data, errors }`. Express membungkusnya,
+      menyimpan InferenceLog, dan memetakan error AI menjadi 503 `AI_UNAVAILABLE`.
+    - Timeout dari Express: 60 detik (Render free tier cold start sekitar 1 menit). Timeout atau 5xx
+      dipetakan Express menjadi 503 `AI_UNAVAILABLE`; fitur PoS dan stok tetap berjalan (T4).
+    - Express memanggil `GET /health` untuk membangunkan layanan sebelum sesi demo.
+    - Fallback Gemini ke Ollama dilakukan DI DALAM FastAPI (T14); Express hanya membaca field `provider`.
+    - Model tidak dilatih ulang otomatis; data latih adalah dataset DS (2026-09-01 s.d. 2026-11-14).
+
+    **Peran data**
+    - `/forecast`: target adalah pemakaian bahan harian pada `targetDate` (setara `kebutuhan_besok_aktual`
+      pada log stok harian). Hanya H+1 dari tanggal terakhir di `history`.
+    - Fitur lag/hari-dalam-minggu/kanal dibentuk FastAPI dari `history`. Jika `history` kosong atau kurang
+      dari 7 hari, FastAPI memakai data latih sebagai pengganti dan menambahkan `warnings`.
 servers:
   - url: http://localhost:8000
     description: Local Development Server
@@ -27,7 +41,7 @@ paths:
   /health:
     get:
       tags: [System]
-      summary: Cek status layanan dan model yang termuat
+      summary: Cek status layanan dan ketersediaan model
       security: []
       responses:
         '200':
@@ -36,6 +50,7 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [status]
                 properties:
                   status:
                     type: string
@@ -52,37 +67,16 @@ paths:
   /forecast:
     post:
       tags: [Forecast]
-      summary: Perkiraan kebutuhan bahan baku untuk tanggal target
+      summary: Perkiraan pemakaian bahan baku H+1
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [targetDate, ingredients]
-              properties:
-                targetDate:
-                  type: string
-                  format: date
-                  example: '2026-11-15'
-                ingredients:
-                  type: array
-                  minItems: 1
-                  items:
-                    type: object
-                    required: [ingredientId, ingredientCode, currentStock]
-                    properties:
-                      ingredientId:
-                        type: integer
-                      ingredientCode:
-                        type: string
-                        example: BHN-01
-                      currentStock:
-                        type: number
-                        minimum: 0
+              $ref: '#/components/schemas/ForecastRequest'
       responses:
         '200':
-          description: Hasil prediksi beserta perbandingan model
+          description: Prediksi per bahan beserta perbandingan baseline dan model
           content:
             application/json:
               schema:
@@ -91,27 +85,23 @@ paths:
           $ref: '#/components/responses/ServiceUnauthorized'
         '422':
           $ref: '#/components/responses/ValidationError'
+        '503':
+          $ref: '#/components/responses/ModelUnavailable'
   /chat:
     post:
       tags: [Chat]
-      summary: Jawab pertanyaan operasional (klasifikasi intent, RAG SOP, guardrails)
+      summary: Jawab pertanyaan operasional (intent, RAG SOP, guardrails)
+      description: |
+        Alur: klasifikasi intent, lalu (a) intent berbasis data dijawab dari `context`,
+        (b) `SOP_PANDUAN` dijawab lewat RAG dengan sitasi, (c) pertanyaan di luar konteks
+        ditolak sopan dengan `refused: true` dan `intent: null` (T11). Pertanyaan yang ditolak
+        tetap HTTP 200.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [message]
-              properties:
-                message:
-                  type: string
-                  minLength: 1
-                sessionId:
-                  type: string
-                context:
-                  type: object
-                  nullable: true
-                  description: Ringkasan data real-time dari Express (stok, omzet hari ini, dll.) untuk intent berbasis database
+              $ref: '#/components/schemas/ChatRequest'
       responses:
         '200':
           description: Jawaban, intent, sumber, dan provider
@@ -124,32 +114,18 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
         '503':
-          description: Gemini dan fallback Ollama sama-sama tidak tersedia
+          $ref: '#/components/responses/ModelUnavailable'
   /risk:
     post:
       tags: [Risk]
       summary: Klasifikasi risiko out-of-stock (opsional T13)
+      description: Input sama dengan /forecast. Label mengikuti status_risiko_stok pada dataset DS.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [ingredients]
-              properties:
-                ingredients:
-                  type: array
-                  minItems: 1
-                  items:
-                    type: object
-                    required: [ingredientId, ingredientCode, currentStock]
-                    properties:
-                      ingredientId:
-                        type: integer
-                      ingredientCode:
-                        type: string
-                      currentStock:
-                        type: number
+              $ref: '#/components/schemas/ForecastRequest'
       responses:
         '200':
           description: Risiko per bahan
@@ -163,6 +139,8 @@ paths:
           $ref: '#/components/responses/ServiceUnauthorized'
         '422':
           $ref: '#/components/responses/ValidationError'
+        '503':
+          $ref: '#/components/responses/ModelUnavailable'
 
 components:
   securitySchemes:
@@ -170,9 +148,186 @@ components:
       type: apiKey
       in: header
       name: X-Service-Token
-      description: Secret bersama Express dan FastAPI; simpan di environment variable, bukan di repositori
+      description: Secret bersama Express dan FastAPI (env AI_SERVICE_TOKEN)
+  schemas:
+    AiError:
+      type: object
+      required: [code, detail]
+      properties:
+        code:
+          type: string
+          enum: [UNAUTHORIZED, VALIDATION_ERROR, MODEL_UNAVAILABLE]
+          example: MODEL_UNAVAILABLE
+        detail:
+          type: string
+          example: Model forecast belum dimuat
+    IngredientInput:
+      type: object
+      required: [ingredientId, ingredientCode, currentStock, minStock, criticalStock]
+      properties:
+        ingredientId:
+          type: integer
+          example: 2
+        ingredientCode:
+          type: string
+          description: Kode bahan (BHN-xx) sama dengan 2_master_bahan_baku
+          example: BHN-02
+        currentStock:
+          type: number
+          minimum: 0
+          example: 1192.3
+        minStock:
+          type: number
+          minimum: 0
+          example: 4000
+        criticalStock:
+          type: number
+          minimum: 0
+          example: 1500
+    HistoryDay:
+      type: object
+      required: [date, usage]
+      properties:
+        date:
+          type: string
+          format: date
+          example: '2026-11-14'
+        usage:
+          type: array
+          description: Pemakaian bahan hari itu (usedStock pada DailyStockLog)
+          items:
+            type: object
+            required: [ingredientId, usedStock]
+            properties:
+              ingredientId:
+                type: integer
+                example: 2
+              usedStock:
+                type: number
+                minimum: 0
+                example: 3295
+        shopeeShare:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+          description: Porsi qty penjualan kanal Shopee Food hari itu (fitur kanal, T8)
+          example: 0.08
+    ForecastRequest:
+      type: object
+      required: [targetDate, ingredients]
+      properties:
+        targetDate:
+          type: string
+          format: date
+          description: Harus H+1 dari tanggal terakhir pada history; selain itu 422
+          example: '2026-11-15'
+        ingredients:
+          type: array
+          minItems: 1
+          description: Seluruh bahan aktif beserta stok saat ini dari database
+          items:
+            $ref: '#/components/schemas/IngredientInput'
+        history:
+          type: array
+          description: Riwayat pemakaian harian terbaru, urut tanggal, disarankan >= 7 hari
+          items:
+            $ref: '#/components/schemas/HistoryDay'
+    ChatTurn:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+    ChatContext:
+      type: object
+      description: Ringkasan data real-time yang disusun Express dari database setiap permintaan chat
+      properties:
+        asOf:
+          type: string
+          format: date-time
+        stock:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+                example: BHN-01
+              name:
+                type: string
+                example: Daun Teh
+              unit:
+                type: string
+                example: gram
+              currentStock:
+                type: number
+                example: 2000
+              minStock:
+                type: number
+                example: 800
+              criticalStock:
+                type: number
+                example: 350
+              status:
+                $ref: './components.yaml#/schemas/StockStatus'
+        todayRevenue:
+          type: integer
+          example: 491000
+        todayOrders:
+          type: integer
+          example: 62
+        topMenu:
+          type: array
+          description: Menu terlaris hari ini (maks 5)
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+                example: Teh Ori 3K
+              totalQty:
+                type: integer
+                example: 59
+    ChatRequest:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          example: Berapa stok daun teh yang tersisa sekarang?
+        sessionId:
+          type: string
+          example: sess-abc-123
+        history:
+          type: array
+          maxItems: 6
+          description: Maksimal 6 giliran terakhir sesi (FastAPI stateless)
+          items:
+            $ref: '#/components/schemas/ChatTurn'
+        context:
+          $ref: '#/components/schemas/ChatContext'
   responses:
     ServiceUnauthorized:
       description: X-Service-Token tidak ada atau salah
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AiError'
     ValidationError:
-      description: Validasi request gagal (format standar FastAPI)
+      description: Validasi request gagal
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AiError'
+    ModelUnavailable:
+      description: Model tidak dapat dipakai (untuk chat, Gemini dan fallback Ollama sama-sama gagal)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AiError'
