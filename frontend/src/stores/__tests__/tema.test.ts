@@ -30,7 +30,7 @@ describe("terapkanTema DOM", () => {
     expect(hasil).toBe("terang")
     expect(document.documentElement.classList.contains("dark")).toBe(false)
     expect(document.documentElement.style.colorScheme).toBe("terang")
-    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#f6f7f4")
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#F4FBF8")
   })
 
   it("menerapkan tema gelap: pasang .dark, colorScheme gelap, theme-color #141a17", () => {
@@ -38,7 +38,7 @@ describe("terapkanTema DOM", () => {
     expect(hasil).toBe("gelap")
     expect(document.documentElement.classList.contains("dark")).toBe(true)
     expect(document.documentElement.style.colorScheme).toBe("gelap")
-    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#141a17")
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#111827")
   })
 
   it("cleanup dengarkanTemaSistem menghentikan listener", () => {

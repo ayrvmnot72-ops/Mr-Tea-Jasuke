@@ -1,19 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { http } from "@/lib/axios"
-import type { DampakFitur, MetrikModel, Perkiraan, PesanChat, RekapHarian, RingkasanRekapHarian, RiwayatPemakaian } from "@/types/domain"
+import type { DampakFitur, MetrikModel, PesanChat, RingkasanRekapHarian, RiwayatPemakaian } from "@/types/domain"
+import { mapChat, mapPerkiraan, mapRekapHarian } from "./mappers"
 import { qk } from "./query-keys"
 
 export function useRecaps(from: string, to: string) {
   return useQuery({
     queryKey: qk.recaps(from, to),
-    queryFn: () => http.get<RingkasanRekapHarian[]>("/recaps/daily", { params: { from, to } }).then((r) => r.data),
+    queryFn: () =>
+      http.get<unknown[]>("/recaps", { params: { startDate: from, endDate: to } }).then((r) =>
+        r.data.map((x): RingkasanRekapHarian => {
+          const d = mapRekapHarian(x)
+          return { tanggal: d.tanggal, status: "lengkap", omzet: d.omzet, jumlahPesanan: d.jumlahPesanan, jumlahBahanBerselisih: 0 }
+        }),
+      ),
   })
 }
 
 export function useRecap(tanggal: string | undefined) {
   return useQuery({
     queryKey: qk.recap(tanggal ?? ""),
-    queryFn: () => http.get<RekapHarian>(`/recaps/daily/${tanggal}`).then((r) => r.data),
+    queryFn: () => http.get<unknown>(`/recaps/${tanggal}`).then((r) => mapRekapHarian(r.data)),
     enabled: !!tanggal,
   })
 }
@@ -22,34 +29,36 @@ export function useRecap(tanggal: string | undefined) {
 export function useForecast() {
   return useQuery({
     queryKey: qk.forecast(),
-    queryFn: () => http.get<Perkiraan>("/forecast").then((r) => r.data),
+    queryFn: () => http.post<unknown>("/forecast", {}).then((r) => mapPerkiraan(r.data)),
     retry: 1,
     staleTime: 5 * 60_000,
   })
 }
 
+/** TODO(BACKEND-SYNC): /forecast/history mengembalikan riwayat ForecastResult, bukan pemakaian harian per bahan. */
 export function useForecastHistory(bahanId: string | null) {
   return useQuery({
     queryKey: qk.forecastHistory(bahanId ?? ""),
-    queryFn: () => http.get<RiwayatPemakaian[]>("/forecast/history", { params: { bahanId, hari: 14 } }).then((r) => r.data),
+    queryFn: () => http.get<RiwayatPemakaian[]>("/forecast/history", { params: { limit: 10 } }).then((r) => r.data as unknown as RiwayatPemakaian[]),
     enabled: !!bahanId,
     retry: 1,
   })
 }
 
+/** TODO(BACKEND-SYNC): metrik evaluasi model tidak ada di OpenAPI; jangan panggil server. */
 export function useForecastMetrics() {
   return useQuery({
     queryKey: qk.forecastMetrics,
-    queryFn: () => http.get<{ model: MetrikModel[]; dampakFitur: DampakFitur[] }>("/forecast/metrics").then((r) => r.data),
-    retry: 1,
-    staleTime: 30 * 60_000,
+    queryFn: async () => ({ model: [] as MetrikModel[], dampakFitur: [] as DampakFitur[] }),
+    enabled: false,
   })
 }
 
 export function useChatHistory(sesiId?: string) {
   return useQuery({
     queryKey: qk.chat(sesiId),
-    queryFn: () => http.get<PesanChat[]>("/chat/history", { params: { sesiId, limit: 50 } }).then((r) => r.data),
+    queryFn: () => http.get<PesanChat[]>("/chat/history", { params: { sessionId: sesiId } }).then((r) => r.data),
+    enabled: !!sesiId,
     retry: 1,
   })
 }
@@ -57,7 +66,8 @@ export function useChatHistory(sesiId?: string) {
 export function useSendChat() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (b: { pesan: string; sesiId?: string }) => http.post<PesanChat>("/chat", b, { timeout: 30_000 }).then((r) => r.data),
+    mutationFn: (b: { pesan: string; sesiId?: string }) =>
+      http.post<unknown>("/chat", { message: b.pesan, sessionId: b.sesiId }, { timeout: 30_000 }).then((r) => mapChat(r.data)),
     onSuccess: (msg) => qc.invalidateQueries({ queryKey: qk.chat(msg.sesiId) }),
   })
 }

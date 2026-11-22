@@ -7,7 +7,6 @@ import { AiUnavailableCard, ListSkeleton } from "@/components/feedback/states"
 import { HelpTooltip, ISTILAH } from "@/components/shared/HelpTooltip"
 import { PageHeader, Panel } from "@/components/shared/PageHeader"
 import { ResponsiveTable } from "@/components/shared/ResponsiveTable"
-import { SimulasiBanner } from "@/components/shared/SimulasiBanner"
 import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -32,7 +31,6 @@ export default function ForecastPage() {
         <ListSkeleton rows={6} />
       ) : (
         <div className="grid gap-4">
-          {data.sumberData !== "asli" && <SimulasiBanner>Perkiraan ini dilatih memakai data simulasi. Gunakan sebagai gambaran, bukan patokan pasti.</SimulasiBanner>}
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] xl:items-start">
             <TabelPerkiraan data={data} redup={isFetching} />
             <ErrorBoundary><GrafikPemakaian data={data} /></ErrorBoundary>

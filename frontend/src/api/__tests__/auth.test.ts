@@ -3,7 +3,7 @@ import { authApi, BATAS_TUNGGU_SERVER_MS, loginDenganUlang } from "@/api/auth"
 import { ApiError } from "@/lib/api-error"
 import { http } from "@/lib/axios"
 
-const ok = { data: { accessToken: "t", pengguna: { id: "u", nama: "U", username: "u", peran: "karyawan" } } }
+const ok = { data: { token: "t", user: { id: 1, name: "U", username: "u", role: "EMPLOYEE" } } }
 
 describe("login saat cold start (ERR-02)", () => {
   afterEach(() => vi.restoreAllMocks())

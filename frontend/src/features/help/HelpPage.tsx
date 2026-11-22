@@ -1,5 +1,4 @@
 import { Download, RotateCcw } from "lucide-react"
-import { toast } from "sonner"
 import { PageHeader, Panel } from "@/components/shared/PageHeader"
 import { Button } from "@/components/ui/button"
 import { useSession } from "@/features/auth/session"
@@ -65,26 +64,6 @@ export default function HelpPage() {
           </details>
         ))}
       </div>
-      {/* Pengecekan statis agar modul mock tidak ikut ke dist/ produksi */}
-      {import.meta.env.VITE_USE_MOCK === "true" && (
-        <div className="mt-8 rounded-xl border border-dashed p-4">
-          <p className="font-semibold">Mode demo</p>
-          <p className="mt-1 text-sm text-muted-foreground">Aplikasi memakai data tiruan di peramban ini. Atur ulang untuk kembali ke data awal.</p>
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-3"
-            onClick={async () => {
-              const { resetDb } = await import("@/mocks/db")
-              resetDb()
-              toast.success("Data demo diatur ulang")
-              setTimeout(() => window.location.reload(), 600)
-            }}
-          >
-            Atur ulang data demo
-          </Button>
-        </div>
-      )}
     </div>
   )
 }

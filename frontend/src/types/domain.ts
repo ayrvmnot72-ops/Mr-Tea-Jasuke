@@ -12,6 +12,8 @@ export interface Pengguna {
   peran: Peran
 }
 
+export type TingkatGula = "kurang" | "normal" | "ekstra"
+
 export interface Bahan {
   id: string
   nama: string
@@ -40,6 +42,8 @@ export interface Menu {
   sumberTakaran: "pic" | "asumsi"
   takaran: TakaranItem[]
   tersedia: boolean
+  /** TODO(BACKEND-SYNC): foto menu belum tersedia di OpenAPI v1. */
+  fotoUrl?: string
 }
 
 export interface BuatPesananInput {

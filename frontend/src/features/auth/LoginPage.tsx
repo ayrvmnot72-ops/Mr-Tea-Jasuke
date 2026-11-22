@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Eye, EyeOff, KeyRound } from "lucide-react"
+import { Eye, EyeOff } from "lucide-react"
 import { useSearchParams } from "react-router"
 import { loginDenganUlang } from "@/api/auth"
 import { Field } from "@/components/shared/Field"
@@ -11,7 +11,6 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { NetworkBanners } from "@/components/feedback/NetworkBanners"
 import { toApiError } from "@/lib/api-error"
-import { env } from "@/lib/env"
 import { loginSchema, type LoginValues } from "@/schemas"
 import { useAuth } from "@/stores/auth-store"
 
@@ -23,7 +22,7 @@ export default function LoginPage() {
   const alasan = params.get("alasan")
   const [lambat, setLambat] = useState(false)
 
-  const { register, handleSubmit, setValue, getValues, formState } = useForm<LoginValues>({
+  const { register, handleSubmit, setValue, formState } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { username: "", password: "" },
   })
@@ -101,34 +100,6 @@ export default function LoginPage() {
               </p>
             )}
           </form>
-
-          {env.showDemoAccounts && env.demoAccounts.length > 0 && (
-            <div className="mt-8 rounded-xl border bg-card p-4">
-              <p className="flex items-center gap-2 text-sm font-semibold">
-                <KeyRound className="size-4 text-teh" aria-hidden />
-                Akun demo
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">Ketuk salah satu untuk mengisi form.</p>
-              <ul className="mt-3 grid gap-1.5">
-                {env.demoAccounts.map((a) => (
-                  <li key={a.username}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setValue("username", a.username, { shouldValidate: true })
-                        setValue("password", a.password, { shouldValidate: true })
-                        if (getValues("username")) setGalat(null)
-                      }}
-                      className="flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                    >
-                      <span className="font-medium">{a.username}</span>
-                      <span className="text-muted-foreground">{a.label}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
         </div>
       </div>
     </div>

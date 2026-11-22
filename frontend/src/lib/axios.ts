@@ -37,12 +37,18 @@ http.interceptors.request.use((config: Config) => {
   return config
 })
 
+/** Envelope backend: { success, message, data, errors }. Sukses unwrap `data`, gagal toApiError. */
 http.interceptors.response.use(
   (res: AxiosResponse) => {
     bersihkanTimer(res.config as Config)
-    // Buka envelope { status, message, data }
     const body = res.data
-    if (body && typeof body === "object" && "status" in body && "data" in body) res.data = body.data
+    if (body && typeof body === "object" && "success" in body) {
+      if (body.success === false) {
+        const apiErr = toApiError({ response: { data: body } } as unknown)
+        return Promise.reject(apiErr)
+      }
+      res.data = body.data ?? null
+    }
     return res
   },
   (err) => {
@@ -53,10 +59,3 @@ http.interceptors.response.use(
     return Promise.reject(apiErr)
   },
 )
-
-// Perbandingan statis langsung ke import.meta.env agar Vite membuang cabang ini saat VITE_USE_MOCK
-// bukan "true". Dengan begitu kode mock dan akun demo tidak ikut ke dist/ produksi.
-if (import.meta.env.VITE_USE_MOCK === "true") {
-  const { mockAdapter } = await import("@/mocks/adapter")
-  http.defaults.adapter = mockAdapter
-}
