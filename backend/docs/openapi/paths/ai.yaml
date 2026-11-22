@@ -14,7 +14,8 @@
               targetDate:
                 type: string
                 format: date
-                example: '2026-11-18'
+                description: Default hari berikutnya
+                example: '2026-11-15'
     responses:
       '200':
         description: Hasil prediksi kebutuhan bahan beserta metrik MAE & RMSE
@@ -34,7 +35,7 @@
       '403':
         $ref: '../components.yaml#/responses/Forbidden'
       '503':
-        description: Layanan AI tidak tersedia (graceful fallback)
+        description: Layanan AI tidak tersedia (kode AI_UNAVAILABLE); fitur PoS dan stok tetap berjalan
         content:
           application/json:
             schema:
@@ -43,7 +44,7 @@
 /forecast/history:
   get:
     tags: [AI Proxy]
-    summary: Riwayat hasil forecast yang tersimpan di InferenceLog (Khusus OWNER)
+    summary: Riwayat inferensi forecast yang tersimpan di InferenceLog (Khusus OWNER)
     parameters:
       - in: query
         name: limit
@@ -63,7 +64,7 @@
                     data:
                       type: array
                       items:
-                        $ref: '../components.yaml#/schemas/ForecastResult'
+                        $ref: '../components.yaml#/schemas/InferenceLog'
       '401':
         $ref: '../components.yaml#/responses/Unauthorized'
       '403':
@@ -105,7 +106,7 @@
       '401':
         $ref: '../components.yaml#/responses/Unauthorized'
       '503':
-        description: Layanan chatbot sedang tidak tersedia
+        description: Gemini dan fallback lokal sama-sama tidak tersedia (kode AI_UNAVAILABLE)
         content:
           application/json:
             schema:
@@ -134,25 +135,7 @@
                     data:
                       type: array
                       items:
-                        type: object
-                        properties:
-                          id:
-                            type: integer
-                          sessionId:
-                            type: string
-                          question:
-                            type: string
-                          answer:
-                            type: string
-                          intent:
-                            type: string
-                          sources:
-                            type: array
-                            items:
-                              type: string
-                          createdAt:
-                            type: string
-                            format: date-time
+                        $ref: '../components.yaml#/schemas/InferenceLog'
       '400':
         $ref: '../components.yaml#/responses/BadRequest'
       '401':
