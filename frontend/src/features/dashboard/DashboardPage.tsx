@@ -1,228 +1,243 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { subDays } from "date-fns"
-import { CalendarDays, LayoutDashboard } from "lucide-react"
-import { useRecaps } from "@/api/insights"
-import { EmptyState, ErrorState, ListSkeleton } from "@/components/feedback/states"
-import { PageHeader, Panel } from "@/components/shared/PageHeader"
+import { Calendar, CalendarDays, ChevronDown, ChevronUp, ExternalLink, LayoutDashboard, Loader2, RotateCcw, Smartphone, X } from "lucide-react"
+import { EmptyState } from "@/components/feedback/states"
+import { PageHeader } from "@/components/shared/PageHeader"
+import { SimulasiBanner } from "@/components/shared/SimulasiBanner"
 import { Button } from "@/components/ui/button"
-import { angka, isoTanggal, rupiah, tanggalRingkas } from "@/lib/format"
-import { cn } from "@/lib/utils"
-import type { RingkasanRekapHarian } from "@/types/domain"
+import { env } from "@/lib/env"
+import { isoTanggal } from "@/lib/format"
 
-type Preset = 1 | 7 | 30 | "custom"
+const BATAS_MS = 90_000
 
-function rentangHari(hari: number) {
-  const akhir = new Date()
-  return { from: isoTanggal(subDays(akhir, hari - 1)), to: isoTanggal(akhir) }
+type Preset = "1h" | "7h" | "30h" | "custom"
+
+interface RentangWaktu {
+  from: string
+  to: string
 }
 
-function level(nilai: number, max: number) {
-  if (nilai <= 0 || max <= 0) return 0
-  return Math.min(4, Math.ceil((nilai / max) * 5) - 1)
-}
+const GRADASI_HIJAU = [
+  { level: 1, warna: "#D1FAE5", label: "Level 1" },
+  { level: 2, warna: "#6EE7B7", label: "Level 2" },
+  { level: 3, warna: "#38D2A3", label: "Level 3" },
+  { level: 4, warna: "#56A73E", label: "Level 4" },
+  { level: 5, warna: "#166534", label: "Level 5" },
+] as const
 
-/** Dasbor ringkasan penjualan dari rekap harian, tanpa endpoint dasbor tersendiri. */
-export default function DashboardPage() {
-  const awal = rentangHari(7)
-  const [preset, setPreset] = useState<Preset>(7)
-  const [rentang, setRentang] = useState(awal)
-  const [draft, setDraft] = useState(awal)
-  const valid = draft.from <= draft.to
-  const recaps = useRecaps(rentang.from, rentang.to)
-  const rows = recaps.data ?? []
-  const total = rows.reduce((jumlah, r) => jumlah + r.omzet, 0)
-  const pesanan = rows.reduce((jumlah, r) => jumlah + r.jumlahPesanan, 0)
-  const max = Math.max(0, ...rows.map((r) => r.omzet))
+function hitungRentang(preset: Preset, custom?: RentangWaktu | null): RentangWaktu {
+  const hariIni = new Date()
+  hariIni.setHours(0, 0, 0, 0)
+  const to = isoTanggal(hariIni)
 
-  const pilihPreset = (hari: 1 | 7 | 30) => {
-    const berikutnya = rentangHari(hari)
-    setPreset(hari)
-    setDraft(berikutnya)
-    setRentang(berikutnya)
+  if (preset === "custom" && custom) return custom
+
+  let from: Date
+  switch (preset) {
+    case "1h":
+      from = hariIni
+      break
+    case "7h":
+      from = subDays(hariIni, 6)
+      break
+    case "30h":
+      from = subDays(hariIni, 29)
+      break
+    default:
+      from = subDays(hariIni, 6)
   }
+  return { from: isoTanggal(from), to }
+}
+
+function embedUrl(base: string, from?: string, to?: string) {
+  try {
+    const u = new URL(base)
+    u.searchParams.set("embed", "true")
+    if (from) u.searchParams.set("from", from)
+    if (to) u.searchParams.set("to", to)
+    return u.toString()
+  } catch {
+    return base
+  }
+}
+
+/** Dasbor Streamlit tertanam (T6) + filter rentang waktu frontend (DSB-02). */
+export default function DashboardPage() {
+  const [muat, setMuat] = useState(true)
+  const [lama, setLama] = useState(false)
+  const [kunci, setKunci] = useState(0)
+  const [preset, setPreset] = useState<Preset>("7h")
+  const [customRange, setCustomRange] = useState<RentangWaktu | null>(null)
+  const [bukaCustom, setBukaCustom] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  const rentang = hitungRentang(preset, customRange)
+  const src = embedUrl(env.dashboardUrl ?? "", rentang.from, rentang.to)
+
+  useEffect(() => {
+    setMuat(true)
+    setLama(false)
+    timer.current = setTimeout(() => setLama(true), BATAS_MS)
+    return () => clearTimeout(timer.current)
+  }, [kunci])
+
+  const terapkanCustom = () => {
+    if (customRange?.from && customRange?.to) {
+      setPreset("custom")
+      setBukaCustom(false)
+      setKunci((k) => k + 1)
+    }
+  }
+
+  if (!env.dashboardUrl)
+    return (
+      <>
+        <PageHeader title="Dasbor" />
+        <EmptyState icon={LayoutDashboard} title="Alamat dasbor belum diisi">
+          Isi variabel VITE_DASHBOARD_URL dengan URL dasbor Streamlit dari tim Data Science, lalu deploy ulang.
+        </EmptyState>
+      </>
+    )
 
   return (
     <>
-      <PageHeader title="Dasbor" description="Ringkasan omzet dan pesanan berdasarkan rekap harian." />
-      <section className="mb-5 rounded-xl border bg-card p-4" aria-labelledby="filter-dasbor">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 id="filter-dasbor" className="font-semibold">
-              Rentang tanggal
-            </h2>
-            <p className="text-sm text-muted-foreground">Pilih periode untuk memperbarui ringkasan.</p>
-          </div>
-          <div className="flex flex-wrap gap-2" aria-label="Preset rentang tanggal">
-            {([1, 7, 30] as const).map((hari) => (
+      <PageHeader
+        title="Dasbor"
+        description="Omzet, menu terlaris, dan selisih stok. Filter rentang waktu di bawah akan memuat ulang dasbor."
+        actions={
+          <Button asChild variant="outline">
+            <a href={env.dashboardUrl} target="_blank" rel="noreferrer"><ExternalLink />Buka di tab baru</a>
+          </Button>
+        }
+      />
+      {env.dashboardSimulasi && <SimulasiBanner>Dasbor ini menampilkan data simulasi untuk demonstrasi.</SimulasiBanner>}
+
+      {/* Filter Rentang Waktu */}
+      <section className="mt-4 rounded-xl border bg-card p-4" aria-labelledby="filter-heading">
+        <h2 id="filter-heading" className="sr-only">Filter rentang waktu dasbor</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Preset cepat">
+            {[
+              { value: "1h" as Preset, label: "1 Hari" },
+              { value: "7h" as Preset, label: "7 Hari" },
+              { value: "30h" as Preset, label: "30 Hari" },
+            ].map(({ value, label }) => (
               <Button
-                key={hari}
-                type="button"
+                key={value}
+                variant={preset === value ? "default" : "outline"}
                 size="sm"
-                variant={preset === hari ? "default" : "outline"}
-                onClick={() => pilihPreset(hari)}
+                onClick={() => {
+                  setPreset(value)
+                  setCustomRange(null)
+                  setBukaCustom(false)
+                  setKunci((k) => k + 1)
+                }}
               >
-                {hari} Hari
+                {label}
               </Button>
             ))}
-            <Button type="button" size="sm" variant={preset === "custom" ? "default" : "outline"} onClick={() => setPreset("custom")}>
-              <CalendarDays />
-              Custom Range
+            <Button
+              variant={preset === "custom" || bukaCustom ? "default" : "outline"}
+              size="sm"
+              onClick={() => setBukaCustom(!bukaCustom)}
+            >
+              {bukaCustom || preset === "custom" ? (
+                <>
+                  <ChevronUp className="size-3.5 mr-1.5" aria-hidden /> Custom
+                </>
+              ) : (
+                <>
+                  <CalendarDays className="size-3.5 mr-1.5" aria-hidden />
+                  <ChevronDown className="size-3.5 ml-1.5" aria-hidden />
+                  Custom
+                </>
+              )}
             </Button>
+          </div>
+
+          {bukaCustom && (
+            <div className="flex flex-wrap items-center gap-2 border-l pl-3 ml-2" role="group" aria-label="Rentang kustom">
+              <label htmlFor="tgl-mulai" className="sr-only">Tanggal mulai</label>
+              <input
+                id="tgl-mulai"
+                type="date"
+                max={rentang.to}
+                value={customRange?.from ?? rentang.from}
+                onChange={(e) => setCustomRange({ ...customRange ?? rentang, from: e.target.value })}
+                className="rounded-md border bg-background px-3 py-1.5 text-sm w-[150px]"
+              />
+              <span className="text-muted-foreground">s/d</span>
+              <label htmlFor="tgl-akhir" className="sr-only">Tanggal akhir</label>
+              <input
+                id="tgl-akhir"
+                type="date"
+                min={customRange?.from ?? rentang.from}
+                max={rentang.to}
+                value={customRange?.to ?? rentang.to}
+                onChange={(e) => setCustomRange({ ...customRange ?? rentang, to: e.target.value })}
+                className="rounded-md border bg-background px-3 py-1.5 text-sm w-[150px]"
+              />
+              <Button size="sm" onClick={terapkanCustom}>Terapkan</Button>
+              <Button variant="ghost" size="sm" onClick={() => { setBukaCustom(false); setCustomRange(null); setPreset("7h"); setKunci((k) => k + 1); }}><X className="size-3.5" aria-hidden /></Button>
+            </div>
+          )}
+
+          <div className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
+            <Calendar className="size-3.5 shrink-0" aria-hidden />
+            <span>{rentang.from}</span>
+            <span className="mx-1">–</span>
+            <span>{rentang.to}</span>
           </div>
         </div>
-        {preset === "custom" && (
-          <div className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
-            <label className="grid gap-1.5 text-sm font-medium">
-              Tanggal mulai
-              <input
-                type="date"
-                value={draft.from}
-                max={draft.to}
-                onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))}
-                className="h-10 rounded-md border bg-background px-3 text-base"
-              />
-            </label>
-            <label className="grid gap-1.5 text-sm font-medium">
-              Tanggal akhir
-              <input
-                type="date"
-                value={draft.to}
-                min={draft.from}
-                onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))}
-                className="h-10 rounded-md border bg-background px-3 text-base"
-              />
-            </label>
-            <Button type="button" className="h-10" disabled={!valid} onClick={() => setRentang(draft)}>
-              Terapkan
-            </Button>
-            {!valid && (
-              <p className="sm:col-span-3 text-sm text-bahaya" role="alert">
-                Tanggal mulai harus sebelum atau sama dengan tanggal akhir.
-              </p>
-            )}
-          </div>
-        )}
+
+        {/* Legenda Gradasi Hijau */}
+        <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Legenda gradasi intensitas hijau">
+          <span className="text-xs text-muted-foreground mr-1">Intensitas:</span>
+          {GRADASI_HIJAU.map(({ level, warna, label }) => (
+            <span
+              key={level}
+              className="relative inline-flex h-5 w-10 shrink-0 items-center justify-center rounded border text-[10px] font-medium"
+              style={{ backgroundColor: warna, borderColor: warna }}
+              title={`${label}: semakin pekat = nilai lebih tinggi`}
+            >
+              {level}
+            </span>
+          ))}
+        </div>
       </section>
 
-      {recaps.isLoading ? (
-        <ListSkeleton rows={6} />
-      ) : recaps.isError ? (
-        <ErrorState error={recaps.error} onRetry={() => recaps.refetch()} />
-      ) : rows.length === 0 ? (
-        <EmptyState icon={LayoutDashboard} title="Belum ada rekap pada rentang ini">
-          Ubah rentang tanggal atau lengkapi penutupan shift agar data muncul.
-        </EmptyState>
-      ) : (
-        <>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Ringkasan label="Total omzet" nilai={rupiah(total)} />
-            <Ringkasan label="Total pesanan" nilai={angka(pesanan)} />
-            <Ringkasan label="Hari terekap" nilai={`${angka(rows.length)} hari`} />
-          </div>
-          <Panel title="Intensitas omzet harian" className="mt-4">
-            <p className="mb-4 text-sm text-muted-foreground">
-              Semakin gelap, semakin besar omzet dibandingkan hari lain dalam rentang ini.
-            </p>
-            <Intensitas rows={rows} max={max} />
-            <Legenda max={max} />
-          </Panel>
-          <Panel title="Rekap per hari" className="mt-4" bodyClassName="p-0">
-            <ul className="divide-y">
-              {rows.map((r) => (
-                <RekapBaris key={r.tanggal} r={r} max={max} />
-              ))}
-            </ul>
-          </Panel>
-        </>
-      )}
-    </>
-  )
-}
-
-function Ringkasan({ label, nilai }: { label: string; nilai: string }) {
-  return (
-    <div className="rounded-xl border bg-card px-4 py-3.5">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="num mt-1 text-2xl font-bold tracking-tight">{nilai}</p>
-    </div>
-  )
-}
-
-function Intensitas({ rows, max }: { rows: RingkasanRekapHarian[]; max: number }) {
-  return (
-    <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7" aria-label="Intensitas omzet per hari">
-      {rows.map((r) => {
-        const tingkat = level(r.omzet, max)
-        return (
-          <li
-            key={r.tanggal}
-            title={`${tanggalRingkas(r.tanggal)}: ${rupiah(r.omzet)}, ${angka(r.jumlahPesanan)} pesanan`}
-            className={cn(
-              "min-w-0 rounded-lg border p-3",
-              tingkat === 0
-                ? "heat-0 text-tinta"
-                : tingkat === 1
-                  ? "heat-1 text-tinta"
-                  : tingkat === 2
-                    ? "heat-2"
-                    : tingkat === 3
-                      ? "heat-3"
-                      : "heat-4",
-            )}
-          >
-            <p className="text-sm font-bold">{tanggalRingkas(r.tanggal)}</p>
-            <p className="num mt-4 truncate text-sm font-semibold">{rupiah(r.omzet)}</p>
-            <p className="num mt-0.5 text-xs opacity-80">{angka(r.jumlahPesanan)} pesanan</p>
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
-
-function Legenda({ max }: { max: number }) {
-  return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground" aria-label="Legenda intensitas omzet">
-      <span>Rendah</span>
-      <div className="flex" aria-hidden>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <span
-            key={i}
-            className={cn(
-              "size-5 border border-background first:rounded-l last:rounded-r",
-              i === 0
-                ? "heat-swatch-0"
-                : i === 1
-                  ? "heat-swatch-1"
-                  : i === 2
-                    ? "heat-swatch-2"
-                    : i === 3
-                      ? "heat-swatch-3"
-                      : "heat-swatch-4",
-            )}
-          />
-        ))}
-      </div>
-      <span>Tinggi</span>
-      <span className="num">Tertinggi {rupiah(max)}</span>
-    </div>
-  )
-}
-
-function RekapBaris({ r, max }: { r: RingkasanRekapHarian; max: number }) {
-  const persen = max ? (r.omzet / max) * 100 : 0
-  return (
-    <li className="px-4 py-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="font-semibold">{tanggalRingkas(r.tanggal)}</p>
-        <p className="num font-bold">{rupiah(r.omzet)}</p>
-      </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
-        <div className={cn("h-full", r.status === "lengkap" ? "bg-teh" : "bg-amber")} style={{ width: `${persen}%` }} />
-      </div>
-      <p className="num mt-1 text-sm text-muted-foreground">
-        {angka(r.jumlahPesanan)} pesanan, {r.jumlahBahanBerselisih ? `${angka(r.jumlahBahanBerselisih)} bahan berselisih` : "stok sesuai"}
+      <p className="mt-3 flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground md:hidden">
+        <Smartphone className="size-4 shrink-0" aria-hidden />
+        Putar ponsel ke posisi mendatar atau buka di tab baru agar grafik lebih lega.
       </p>
-    </li>
+      <div className="relative mt-4 overflow-hidden rounded-xl border bg-card">
+        <iframe
+          key={kunci}
+          src={src}
+          title="Dasbor analisis Mr. Tea & Jasuke"
+          className="block h-[520px] w-full md:h-[560px]"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
+          referrerPolicy="no-referrer"
+          onLoad={() => {
+            setMuat(false)
+            clearTimeout(timer.current)
+          }}
+        />
+        {muat && (
+          <div className="absolute inset-0 grid place-items-center bg-card/95 p-6 text-center" role="status">
+            <div className="max-w-sm">
+              <Loader2 className="mx-auto size-6 animate-spin text-teh" aria-hidden />
+              <p className="mt-3 font-semibold">Dasbor sedang dinyalakan, biasanya kurang dari 1 menit.</p>
+              {lama && (
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  <Button variant="outline" onClick={() => setKunci((k) => k + 1)}><RotateCcw />Muat ulang</Button>
+                  <Button asChild><a href={env.dashboardUrl} target="_blank" rel="noreferrer"><ExternalLink />Buka di tab baru</a></Button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </>
   )
 }

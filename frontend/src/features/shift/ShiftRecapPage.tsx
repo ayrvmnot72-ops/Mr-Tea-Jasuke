@@ -64,10 +64,7 @@ export default function ShiftRecapPage() {
       <Panel
         title={
           <span className="flex items-center gap-2">
-            <span
-              className={cn("size-2.5 rounded-full", r.nama === "pagi" ? "bg-amber" : r.nama === "siang" ? "bg-mint" : "bg-teh")}
-              aria-hidden
-            />
+            <span className={cn("size-2.5 rounded-full", r.nama === "pagi" ? "bg-amber" : r.nama === "siang" ? "bg-mint" : "bg-teh")} aria-hidden />
             Stok per bahan
           </span>
         }
