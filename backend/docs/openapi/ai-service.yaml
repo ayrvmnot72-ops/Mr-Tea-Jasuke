@@ -1,0 +1,178 @@
+openapi: 3.0.3
+info:
+  title: Mr. Tea & Jasuke AI Service (FastAPI)
+  version: 1.0.0
+  description: >
+    Kontrak antara backend Express dan layanan AI FastAPI (W13, T3, T12).
+    Hanya Express yang memanggil layanan ini; frontend tidak pernah memanggilnya langsung.
+    Respons TIDAK memakai amplop { success, message, data, errors }; Express yang membungkusnya
+    dan menyimpan InferenceLog. Swagger UI tersedia di /docs.
+    Catatan: bentuk request (currentStock, context) adalah usulan dan perlu disetujui AE.
+servers:
+  - url: http://localhost:8000
+    description: Local Development Server
+  - url: https://REPLACE-ME-AI.onrender.com
+    description: Production (Render), ganti dengan URL layanan AI setelah deploy
+
+tags:
+  - name: System
+  - name: Forecast
+  - name: Chat
+  - name: Risk
+
+security:
+  - serviceToken: []
+
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Cek status layanan dan model yang termuat
+      security: []
+      responses:
+        '200':
+          description: Layanan aktif
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+                  forecastModelVersion:
+                    type: string
+                    example: v1
+                  geminiAvailable:
+                    type: boolean
+                    example: true
+                  ollamaAvailable:
+                    type: boolean
+                    example: false
+  /forecast:
+    post:
+      tags: [Forecast]
+      summary: Perkiraan kebutuhan bahan baku untuk tanggal target
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetDate, ingredients]
+              properties:
+                targetDate:
+                  type: string
+                  format: date
+                  example: '2026-11-15'
+                ingredients:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [ingredientId, ingredientCode, currentStock]
+                    properties:
+                      ingredientId:
+                        type: integer
+                      ingredientCode:
+                        type: string
+                        example: BHN-01
+                      currentStock:
+                        type: number
+                        minimum: 0
+      responses:
+        '200':
+          description: Hasil prediksi beserta perbandingan model
+          content:
+            application/json:
+              schema:
+                $ref: './components.yaml#/schemas/ForecastResult'
+        '401':
+          $ref: '#/components/responses/ServiceUnauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /chat:
+    post:
+      tags: [Chat]
+      summary: Jawab pertanyaan operasional (klasifikasi intent, RAG SOP, guardrails)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message:
+                  type: string
+                  minLength: 1
+                sessionId:
+                  type: string
+                context:
+                  type: object
+                  nullable: true
+                  description: Ringkasan data real-time dari Express (stok, omzet hari ini, dll.) untuk intent berbasis database
+      responses:
+        '200':
+          description: Jawaban, intent, sumber, dan provider
+          content:
+            application/json:
+              schema:
+                $ref: './components.yaml#/schemas/ChatResponse'
+        '401':
+          $ref: '#/components/responses/ServiceUnauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          description: Gemini dan fallback Ollama sama-sama tidak tersedia
+  /risk:
+    post:
+      tags: [Risk]
+      summary: Klasifikasi risiko out-of-stock (opsional T13)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ingredients]
+              properties:
+                ingredients:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [ingredientId, ingredientCode, currentStock]
+                    properties:
+                      ingredientId:
+                        type: integer
+                      ingredientCode:
+                        type: string
+                      currentStock:
+                        type: number
+      responses:
+        '200':
+          description: Risiko per bahan
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: './components.yaml#/schemas/StockRiskItem'
+        '401':
+          $ref: '#/components/responses/ServiceUnauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+components:
+  securitySchemes:
+    serviceToken:
+      type: apiKey
+      in: header
+      name: X-Service-Token
+      description: Secret bersama Express dan FastAPI; simpan di environment variable, bukan di repositori
+  responses:
+    ServiceUnauthorized:
+      description: X-Service-Token tidak ada atau salah
+    ValidationError:
+      description: Validasi request gagal (format standar FastAPI)
