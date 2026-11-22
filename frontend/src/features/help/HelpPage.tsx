@@ -8,26 +8,56 @@ import { env } from "@/lib/env"
 const PANDUAN = [
   {
     judul: "Buka shift",
-    langkah: ["Buka halaman Shift.", "Pilih nama shift. Aplikasi mengusulkan shift berikutnya sesuai urutan hari ini.", "Cocokkan stok awal di layar dengan isi rak.", "Centang konfirmasi, lalu tekan Buka Shift."],
+    langkah: [
+      "Buka halaman Shift.",
+      "Pilih nama shift. Aplikasi mengusulkan shift berikutnya sesuai urutan hari ini.",
+      "Cocokkan stok awal di layar dengan isi rak.",
+      "Centang konfirmasi, lalu tekan Buka Shift.",
+    ],
   },
   {
     judul: "Catat pesanan",
-    langkah: ["Pilih kanal Toko atau Shopee Food. Harga menyesuaikan kanal.", "Ketuk kartu menu. Setiap ketukan menambah satu porsi.", "Ubah jumlah di nota bila perlu.", "Tekan Simpan Pesanan. Stok bahan terpotong otomatis."],
+    langkah: [
+      "Pilih kanal Toko atau Shopee Food. Harga menyesuaikan kanal.",
+      "Ketuk kartu menu. Setiap ketukan menambah satu porsi.",
+      "Ubah jumlah di nota bila perlu.",
+      "Tekan Simpan Pesanan. Stok bahan terpotong otomatis.",
+    ],
   },
   {
     judul: "Catat barang masuk",
-    langkah: ["Buka Stok, lalu Catat barang masuk.", "Pilih bahan dan isi jumlah yang dibeli.", "Tambah baris untuk bahan lain bila perlu.", "Tekan Simpan Barang Masuk."],
+    langkah: [
+      "Buka Stok, lalu Catat barang masuk.",
+      "Pilih bahan dan isi jumlah yang dibeli.",
+      "Tambah baris untuk bahan lain bila perlu.",
+      "Tekan Simpan Barang Masuk.",
+    ],
   },
   {
     judul: "Tutup shift",
-    langkah: ["Pastikan semua pesanan sudah tercatat.", "Buka Shift, lalu Tutup shift. Periksa ringkasannya.", "Hitung isi rak dan tulis hasilnya untuk setiap bahan.", "Beri catatan untuk bahan yang selisihnya melewati toleransi.", "Tekan Tutup Shift dan konfirmasi."],
+    langkah: [
+      "Pastikan semua pesanan sudah tercatat.",
+      "Buka Shift, lalu Tutup shift. Periksa ringkasannya.",
+      "Hitung isi rak dan tulis hasilnya untuk setiap bahan.",
+      "Beri catatan untuk bahan yang selisihnya melewati toleransi.",
+      "Tekan Tutup Shift dan konfirmasi.",
+    ],
   },
 ]
 
 const FAQ = [
-  { t: "Saya salah memasukkan pesanan. Bagaimana memperbaikinya?", j: "Pesanan yang sudah disimpan belum bisa dibatalkan dari aplikasi. Tulis kejadiannya di catatan shift saat tutup shift agar pemilik bisa menyesuaikan." },
-  { t: "Kenapa menu tampil redup dengan tulisan Bahan kurang?", j: "Stok salah satu bahan di takaran menu tidak cukup untuk satu porsi. Catat barang masuk bila bahan sudah dibeli." },
-  { t: "Kenapa ada tulisan server sedang dinyalakan?", j: "Server gratis tertidur bila lama tidak dipakai. Tunggu hingga satu menit, data tidak hilang." },
+  {
+    t: "Saya salah memasukkan pesanan. Bagaimana memperbaikinya?",
+    j: "Pesanan yang sudah disimpan belum bisa dibatalkan dari aplikasi. Tulis kejadiannya di catatan shift saat tutup shift agar pemilik bisa menyesuaikan.",
+  },
+  {
+    t: "Kenapa menu tampil redup dengan tulisan Bahan kurang?",
+    j: "Stok salah satu bahan di takaran menu tidak cukup untuk satu porsi. Catat barang masuk bila bahan sudah dibeli.",
+  },
+  {
+    t: "Kenapa ada tulisan server sedang dinyalakan?",
+    j: "Server gratis tertidur bila lama tidak dipakai. Tunggu hingga satu menit, data tidak hilang.",
+  },
   { t: "Apakah keluar dari aplikasi menutup shift?", j: "Tidak. Shift tetap berjalan sampai ditutup lewat halaman Tutup Shift." },
   { t: "Apa arti label Asumsi pada menu?", j: "Takaran menu tersebut belum dikonfirmasi pemilik dan masih memakai perkiraan tim." },
 ]
@@ -41,16 +71,30 @@ export default function HelpPage() {
         description="Panduan singkat setiap alur kerja."
         actions={
           <>
-            {pengguna && <Button variant="outline" onClick={() => startTour(pengguna.peran, pengguna.id, true)}><RotateCcw />Ulangi tur</Button>}
-            {env.userManualUrl && <Button asChild><a href={env.userManualUrl} target="_blank" rel="noreferrer"><Download />Buku Panduan (PDF)</a></Button>}
+            {pengguna && (
+              <Button variant="outline" onClick={() => startTour(pengguna.peran, pengguna.id, true)}>
+                <RotateCcw />
+                Ulangi tur
+              </Button>
+            )}
+            {env.userManualUrl && (
+              <Button asChild>
+                <a href={env.userManualUrl} target="_blank" rel="noreferrer">
+                  <Download />
+                  Buku Panduan (PDF)
+                </a>
+              </Button>
+            )}
           </>
         }
       />
       <div className="grid gap-3 md:grid-cols-2">
         {PANDUAN.map((p) => (
           <Panel key={p.judul} title={p.judul}>
-            <ol className="grid list-decimal gap-1.5 pl-5 text-sm marker:font-semibold marker:text-teh">
-              {p.langkah.map((l) => <li key={l}>{l}</li>)}
+            <ol className="grid list-decimal gap-1.5 pl-5 text-sm marker:font-semibold marker:text-teh-tua">
+              {p.langkah.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
             </ol>
           </Panel>
         ))}
@@ -59,7 +103,9 @@ export default function HelpPage() {
       <div className="divide-y rounded-xl border bg-card">
         {FAQ.map((f) => (
           <details key={f.t} className="group px-4 py-3">
-            <summary className="cursor-pointer list-none font-medium marker:hidden focus-visible:outline-none group-open:text-teh [&::-webkit-details-marker]:hidden">{f.t}</summary>
+            <summary className="cursor-pointer list-none font-medium marker:hidden focus-visible:outline-none group-open:text-teh-tua [&::-webkit-details-marker]:hidden">
+              {f.t}
+            </summary>
             <p className="mt-2 text-sm text-muted-foreground">{f.j}</p>
           </details>
         ))}

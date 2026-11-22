@@ -21,13 +21,26 @@ export default function RecapDetailPage() {
 
   const nav = (
     <div className="no-print flex items-center gap-2">
-      <Button asChild variant="outline" size="icon" aria-label="Hari sebelumnya"><Link to={`/pemilik/rekap/${prev}`}><ChevronLeft /></Link></Button>
+      <Button asChild variant="outline" size="icon" aria-label="Hari sebelumnya">
+        <Link to={`/pemilik/rekap/${prev}`}>
+          <ChevronLeft />
+        </Link>
+      </Button>
       {bisaMaju ? (
-        <Button asChild variant="outline" size="icon" aria-label="Hari berikutnya"><Link to={`/pemilik/rekap/${next}`}><ChevronRight /></Link></Button>
+        <Button asChild variant="outline" size="icon" aria-label="Hari berikutnya">
+          <Link to={`/pemilik/rekap/${next}`}>
+            <ChevronRight />
+          </Link>
+        </Button>
       ) : (
-        <Button variant="outline" size="icon" disabled aria-label="Hari berikutnya"><ChevronRight /></Button>
+        <Button variant="outline" size="icon" disabled aria-label="Hari berikutnya">
+          <ChevronRight />
+        </Button>
       )}
-      <Button variant="outline" onClick={() => window.print()} disabled={!r}><Printer />Cetak</Button>
+      <Button variant="outline" onClick={() => window.print()} disabled={!r}>
+        <Printer />
+        Cetak
+      </Button>
     </div>
   )
 
@@ -64,8 +77,22 @@ export default function RecapDetailPage() {
             rows={r.perShift}
             rowKey={(s) => s.shiftId}
             columns={[
-              { key: "nama", header: "Shift", mobile: "title", cell: (s) => <Link to={`/shift/${s.shiftId}/rekap`} className="font-semibold text-teh hover:underline">{namaShiftLabel[s.nama]}</Link> },
-              { key: "status", header: "Status", mobile: "aside", cell: (s) => (s.status === "ditutup" ? <Pill tone="ok">Ditutup</Pill> : <Pill tone="warn">Berjalan</Pill>) },
+              {
+                key: "nama",
+                header: "Shift",
+                mobile: "title",
+                cell: (s) => (
+                  <Link to={`/shift/${s.shiftId}/rekap`} className="font-semibold text-teh-tua hover:underline">
+                    {namaShiftLabel[s.nama]}
+                  </Link>
+                ),
+              },
+              {
+                key: "status",
+                header: "Status",
+                mobile: "aside",
+                cell: (s) => (s.status === "ditutup" ? <Pill tone="ok">Ditutup</Pill> : <Pill tone="warn">Berjalan</Pill>),
+              },
               { key: "oleh", header: "Karyawan", cell: (s) => `${s.dibukaOleh}, ${jam(s.dibukaPada)}` },
               { key: "pesanan", header: "Pesanan", align: "right", cell: (s) => <span className="num">{s.jumlahPesanan}</span> },
               { key: "omzet", header: "Omzet", align: "right", cell: (s) => <span className="num font-semibold">{rupiah(s.omzet)}</span> },
@@ -81,7 +108,13 @@ export default function RecapDetailPage() {
             rowKey={(m) => m.menuId}
             columns={[
               { key: "nama", header: "Menu", mobile: "title", cell: (m) => m.namaMenu },
-              { key: "jumlah", header: "Porsi", align: "right", mobile: "aside", cell: (m) => <span className="num font-semibold">{m.jumlah}</span> },
+              {
+                key: "jumlah",
+                header: "Porsi",
+                align: "right",
+                mobile: "aside",
+                cell: (m) => <span className="num font-semibold">{m.jumlah}</span>,
+              },
               { key: "omzet", header: "Omzet", align: "right", cell: (m) => <span className="num">{rupiah(m.omzet)}</span> },
             ]}
           />
@@ -98,11 +131,38 @@ export default function RecapDetailPage() {
           rowClassName={(s) => (s.melewatiToleransi ? "bg-bahaya-muda/40" : undefined)}
           columns={[
             { key: "nama", header: "Bahan", mobile: "title", cell: (s) => <span className="font-semibold">{s.namaBahan}</span> },
-            { key: "selisih", header: "Total selisih", align: "right", mobile: "aside", cell: (s) => <span className={cn("num font-bold", s.melewatiToleransi ? "text-bahaya" : s.totalSelisih ? "text-warn" : "text-ok")}>{bertanda(s.totalSelisih, 2)} {s.satuan}</span> },
+            {
+              key: "selisih",
+              header: "Total selisih",
+              align: "right",
+              mobile: "aside",
+              cell: (s) => (
+                <span
+                  className={cn("num font-bold", s.melewatiToleransi ? "text-bahaya" : s.totalSelisih ? "text-warn" : "text-ok-foreground")}
+                >
+                  {bertanda(s.totalSelisih, 2)} {s.satuan}
+                </span>
+              ),
+            },
             { key: "awal", header: "Awal hari", align: "right", cell: (s) => <span className="num">{angka(s.awalHari, s.presisi)}</span> },
-            { key: "masuk", header: "Masuk", align: "right", cell: (s) => <span className="num">{s.masuk ? `+${angka(s.masuk, s.presisi)}` : "0"}</span> },
+            {
+              key: "masuk",
+              header: "Masuk",
+              align: "right",
+              cell: (s) => <span className="num">{s.masuk ? `+${angka(s.masuk, s.presisi)}` : "0"}</span>,
+            },
             { key: "pakai", header: "Terpakai", align: "right", cell: (s) => <span className="num">{angka(s.terpakai, 2)}</span> },
-            { key: "akhir", header: "Fisik akhir", align: "right", cell: (s) => <span className="num font-semibold">{s.fisikAkhir !== null ? angka(s.fisikAkhir, s.presisi) : "-"} <span className="font-normal text-muted-foreground">{s.satuan}</span></span> },
+            {
+              key: "akhir",
+              header: "Fisik akhir",
+              align: "right",
+              cell: (s) => (
+                <span className="num font-semibold">
+                  {s.fisikAkhir !== null ? angka(s.fisikAkhir, s.presisi) : "-"}{" "}
+                  <span className="font-normal text-muted-foreground">{s.satuan}</span>
+                </span>
+              ),
+            },
           ]}
         />
       </Panel>
@@ -117,7 +177,11 @@ export default function RecapDetailPage() {
                 <li key={s.shiftId}>
                   <p className="font-semibold">Shift {namaShiftLabel[s.nama]}</p>
                   {s.catatanShift && <p className="text-foreground/80">{s.catatanShift}</p>}
-                  {cat.map((x) => <p key={x.bahanId} className="text-muted-foreground">{x.namaBahan}: {x.catatan}</p>)}
+                  {cat.map((x) => (
+                    <p key={x.bahanId} className="text-muted-foreground">
+                      {x.namaBahan}: {x.catatan}
+                    </p>
+                  ))}
                 </li>
               )
             })}
