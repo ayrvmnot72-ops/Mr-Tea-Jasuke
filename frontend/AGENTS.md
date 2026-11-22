@@ -11,7 +11,7 @@ Pengguna: karyawan shift (kebanyakan memakai ponsel di kasir) dan pemilik (keban
 ## Perintah
 
 ```bash
-npm run dev         # mode mock
+npm run dev
 npm run typecheck
 npm run lint
 npm run test
@@ -59,9 +59,9 @@ Jalankan `typecheck`, `test`, dan `build` sebelum menyatakan pekerjaan selesai.
 
 ## Status pekerjaan
 
-Sudah selesai dengan mock: seluruh kebutuhan PRD bagian 5 kecuali yang menunggu keputusan tim (PRD 16.1). Sisa pekerjaan:
+Semua kebutuhan PRD bagian 5 sudah dikerjakan di frontend. Mock (`src/mocks`) sudah dihapus. API layer mengikuti `backend/docs/openapi.yaml`; token JWT hanya di memori (reload = login ulang); `clientRequestId` sudah dikirim di body `POST /orders`.
 
-1. Sambungkan ke backend sungguhan per modul setelah OpenAPI final (PRD tahap 12).
-2. Ganti fixture mock dengan dataset DS.
-3. Uji end-to-end dengan Playwright (PRD 13.3) belum dibuat.
-4. Putuskan pembatalan pesanan (Q-03) dan penyimpanan token (Q-10).
+Sisa:
+
+1. Backend: implementasi endpoint OpenAPI + penekanan aturan kepemilikan sesi chat + mekanisme pembatalan pesanan (Q-03) sebelum diproses.
+2. Uji end-to-end Playwright (PRD 13.3) belum dibuat; dataset DS tersedia di `../data/data_bersih`.
