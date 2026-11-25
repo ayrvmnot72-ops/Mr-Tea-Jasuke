@@ -1,0 +1,16 @@
+id,pertanyaan,dokumen_sumber,bagian,ekspektasi
+SOP-Q01,Bagaimana cara membuka shift?,sop-01-buka-shift,Langkah,dijawab
+SOP-Q02,Apa yang tampil di aplikasi saat buka shift?,sop-01-buka-shift,Langkah,dijawab
+SOP-Q03,Bagaimana cara mencatat pesanan dari Shopee Food?,sop-02-catat-pesanan,Pesanan Shopee Food,dijawab
+SOP-Q04,Apa yang terjadi pada stok setelah pesanan disimpan?,sop-02-catat-pesanan,Mencatat pesanan,dijawab
+SOP-Q05,Bagaimana mencatat bahan baku yang baru datang?,sop-02-catat-pesanan,Mencatat barang masuk,dijawab
+SOP-Q06,Apa langkah menutup shift?,sop-03-tutup-shift-selisih-stok,Langkah tutup shift,dijawab
+SOP-Q07,Stok awal shift berikutnya diambil dari mana?,sop-03-tutup-shift-selisih-stok,Serah terima ke shift berikutnya,dijawab
+SOP-Q08,Kapan rekap harian dibuat?,sop-04-rekap-harian,Alur,dijawab
+SOP-Q09,Siapa yang boleh membuka rekap harian?,sop-04-rekap-harian,Hak akses,dijawab
+SOP-Q10,Apa saja isi rekap harian?,sop-04-rekap-harian,Alur,dijawab
+SOP-Q11,Apa arti status stok Aman Waspada dan Kritis?,sop-05-stok-dan-belanja,Status stok,dijawab
+SOP-Q12,Perkiraan belanja dibuat berdasarkan apa?,sop-05-stok-dan-belanja,Perkiraan belanja,dijawab
+SOP-Q13,Ada dua peran apa saja di aplikasi?,sop-06-akun-dan-penggunaan,Peran,dijawab
+SOP-Q14,Berapa batas selisih stok yang dianggap wajar?,sop-03-tutup-shift-selisih-stok,Jika ada selisih stok,tidak_tahu
+SOP-Q15,Bagaimana standar kebersihan alat jualan?,sop-06-akun-dan-penggunaan,Yang perlu dikonfirmasi,tidak_tahu
