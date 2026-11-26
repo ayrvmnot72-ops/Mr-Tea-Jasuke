@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import Markdown from "react-markdown"
-import { BookOpen, ChevronRight, Coffee, Info, MessageSquareText, Receipt, RotateCcw, SendHorizontal, Utensils, Wheat } from "lucide-react"
+import { BookOpen, ChevronDown, ChevronRight, Coffee, Info, MessageSquareText, Receipt, RotateCcw, SendHorizontal, Utensils, Wheat } from "lucide-react"
 import { useChatHistory, useSendChat } from "@/api/insights"
 import { AiUnavailableCard } from "@/components/feedback/states"
 import { Button } from "@/components/ui/button"
@@ -28,11 +28,19 @@ interface Lokal {
   galat?: string
 }
 
+function AvatarAsisten() {
+  return (
+    <span className="grid shrink-0 place-items-center rounded-full bg-teh size-10" aria-hidden>
+      <Coffee className="text-primary-foreground size-5" />
+    </span>
+  )
+}
+
 /**
- * Isi percakapan asisten, dipakai popup melayang di AppShell dan halaman `/asisten`.
- * Sesi disimpan di localStorage per pengguna agar percakapan bertahan saat berpindah halaman.
+ * Isi percakapan asisten di popup melayang. Sesi disimpan localStorage per pengguna
+ * agar percakapan bertahan saat berpindah halaman.
  */
-export function ChatBody({ compact = false }: { compact?: boolean }) {
+export function ChatBody({ onReset, onClose }: { onReset?: () => void; onClose?: () => void }) {
   const { pengguna } = useSession()
   const kunciSesi = `mrtea-chat-sesi:${pengguna?.id}`
   const [sesiId, setSesiId] = useState<string | undefined>(() => localStorage.getItem(kunciSesi) ?? undefined)
@@ -84,102 +92,124 @@ export function ChatBody({ compact = false }: { compact?: boolean }) {
     )
   }
 
+  const baru = () => {
+    setSesiId(undefined)
+    setLokal([])
+    localStorage.removeItem(kunciSesi)
+    onReset?.()
+    area.current?.focus()
+  }
   const kosong = pesan.length === 0 && lokal.length === 0
-
-  const AvatarAsisten = () => (
-    <span
-      className={cn(
-        "grid shrink-0 place-items-center rounded-full bg-teh",
-        compact ? "size-8" : "size-10"
-      )}
-      aria-hidden
-    >
-      <Coffee className={cn("text-primary-foreground", compact ? "size-4" : "size-5")} />
-    </span>
-  )
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1" aria-live="polite">
-          {riwayat.isLoading && sesiId ? (
-            <div className="grid gap-3">
-              <Skeleton className="ml-auto h-12 w-2/3" />
-              <Skeleton className="h-24 w-4/5" />
-            </div>
-          ) : riwayat.isError && sesiId ? (
-            <AiUnavailableCard title="Riwayat percakapan belum bisa dimuat" onRetry={() => riwayat.refetch()} />
-          ) : kosong ? (
-            /* Saluran kosong: avatar asisten di samping gelembung sapaan + 4 pil cepat vertikal penuh. */
-            <div className="grid gap-4">
-              <div className="flex items-start gap-2.5">
-                <AvatarAsisten />
-                <div className={cn("min-w-0 flex-1 rounded-2xl rounded-tl-md border border-border bg-card", compact ? "p-3" : "p-4")}>
-                  <p className="text-sm font-semibold">Halo{pengguna ? `, ${pengguna.nama}` : ""}.</p>
-                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                    Saya bantu operasional Mr. Tea &amp; Jasuke: SOP, stok, dan penjualan toko. Jawaban SOP menyertakan sumber dokumen.
-                  </p>
-                </div>
-              </div>
-              <div className="grid gap-2">
-                {CONTOH.map((c) => (
-                  <button
-                    key={c.teks}
-                    type="button"
-                    onClick={() => kirimPesan(c.teks)}
-                    className={cn(
-                      "flex w-full items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 text-left text-sm font-medium",
-                      "transition-colors hover:border-teh/40 hover:bg-teh-muda/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                    )}
-                  >
-                    <c.ikon className="size-4 shrink-0 text-teh" aria-hidden />
-                    <span className="min-w-0 flex-1 leading-5">{c.teks}</span>
-                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <ol className="grid gap-4">
-              {pesan.map((m) => (
-                <Gelembung key={m.id} m={m} compact={compact} />
-              ))}
-              {lokal.map((l) => (
-                <li key={l.id} className="grid gap-2">
-                  <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-primary-foreground">
-                    {l.isi}
-                  </div>
-                  {l.status === "kirim" ? (
-                    <div className="flex items-center gap-2" aria-label="Asisten sedang mengetik">
-                      <AvatarAsisten />
-                      <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-mint/30 bg-mint-muda px-4 py-3">
-                        {[0, 1, 2].map((i) => (
-                          <span
-                            key={i}
-                            className="size-1.5 rounded-full bg-mint motion-reduce:animate-none animate-bounce"
-                            style={{ animationDelay: `${i * 140}ms` }}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  ) : (
-                    <div role="alert" className="max-w-[85%] rounded-2xl rounded-bl-md border bg-muted px-4 py-3 text-sm">
-                      <p className="text-warn">{l.galat}</p>
-                      <Button variant="outline" size="sm" className="mt-2 bg-card" onClick={() => kirimPesan(l.isi, l.id)}>
-                        <RotateCcw />
-                        Kirim ulang
-                      </Button>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ol>
-          )}
-          <div ref={akhir} />
+      <div className="relative flex items-center gap-2.5 border-b border-border bg-card px-3 py-2.5">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-teh" aria-hidden>
+          <Coffee className="size-5 text-primary-foreground" />
+        </span>
+        <div className="min-w-0 flex-1 pr-1">
+          <h2 className="flex items-center gap-1.5 text-sm leading-tight font-bold text-foreground">
+            Asisten Toko
+            <span className="size-2 shrink-0 rounded-full bg-ok" aria-hidden />
+          </h2>
+          <p className="truncate text-xs leading-tight text-muted-foreground">SOP, stok, dan penjualan toko</p>
         </div>
+        <button
+          type="button"
+          onClick={baru}
+          aria-label="Percakapan baru"
+          className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+        >
+          <RotateCcw className="size-4.5" aria-hidden />
+        </button>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup Chat"
+            className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+          >
+            <ChevronDown className="size-5" aria-hidden />
+          </button>
+        )}
       </div>
 
-      {/* Komposer satu baris membulat: input + ikon kirim di kanan, hitungan karakter samar di bawah. */}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1" aria-live="polite">
+        {riwayat.isLoading && sesiId ? (
+          <div className="grid gap-3">
+            <Skeleton className="ml-auto h-12 w-2/3" />
+            <Skeleton className="h-24 w-4/5" />
+          </div>
+        ) : riwayat.isError && sesiId ? (
+          <AiUnavailableCard title="Riwayat percakapan belum bisa dimuat" onRetry={() => riwayat.refetch()} />
+        ) : kosong ? (
+          /* Saluran kosong: avatar asisten di samping gelembung sapaan + 4 pil cepat vertikal penuh. */
+          <div className="grid gap-4 p-4">
+            <div className="flex items-start gap-2.5">
+              <AvatarAsisten />
+              <div className="min-w-0 flex-1 rounded-2xl rounded-tl-md border border-border bg-card p-4">
+                <p className="text-sm font-semibold">Halo{pengguna ? `, ${pengguna.nama}` : ""}.</p>
+                <p className="mt-0.5 text-xs font-medium text-teh italic">Asisten operasional Mr. Tea &amp; Jasuke</p>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                  Saya siap membantu urusan SOP, stok, dan penjualan toko. Tanyakan apa saja, jawaban SOP menyertakan sumber dokumen.
+                </p>
+              </div>
+            </div>
+            <div className="grid gap-2">
+              {CONTOH.map((c) => (
+                <button
+                  key={c.teks}
+                  type="button"
+                  onClick={() => kirimPesan(c.teks)}
+                  className="flex w-full items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 text-left text-sm font-medium transition-colors hover:border-teh/40 hover:bg-teh-muda/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  <c.ikon className="size-4 shrink-0 text-teh" aria-hidden />
+                  <span className="min-w-0 flex-1 leading-5">{c.teks}</span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <ol className="grid gap-4 p-4">
+            {pesan.map((m) => (
+              <Gelembung key={m.id} m={m} />
+            ))}
+            {lokal.map((l) => (
+              <li key={l.id} className="grid gap-2">
+                <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-teh px-4 py-2.5 text-primary-foreground">
+                  {l.isi}
+                </div>
+                {l.status === "kirim" ? (
+                  <div className="flex items-center gap-2" aria-label="Asisten sedang mengetik">
+                    <AvatarAsisten />
+                    <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-teh/30 bg-teh-muda px-4 py-3">
+                      {[0, 1, 2].map((i) => (
+                        <span
+                          key={i}
+                          className="size-1.5 rounded-full bg-teh motion-reduce:animate-none animate-bounce"
+                          style={{ animationDelay: `${i * 140}ms` }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div role="alert" className="max-w-[85%] rounded-2xl rounded-bl-md border border-warn/30 bg-warn-muda px-4 py-3 text-sm">
+                    <p className="text-warn">{l.galat}</p>
+                    <Button variant="outline" size="sm" className="mt-2 bg-card" onClick={() => kirimPesan(l.isi, l.id)}>
+                      <RotateCcw />
+                      Kirim ulang
+                    </Button>
+                  </div>
+                )}
+              </li>
+            ))}
+            <div ref={akhir} />
+          </ol>
+        )}
+      </div>
+
+      {/* Komposer satu bar membulat: input + ikon kirim di kanan, hitungan karakter samar di bawah. */}
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -188,11 +218,11 @@ export function ChatBody({ compact = false }: { compact?: boolean }) {
         className="sticky bottom-0 mt-3 bg-background pt-1"
       >
         <div className="flex items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2 focus-within:border-teh/50 focus-within:ring-2 focus-within:ring-teh/15">
-          <label htmlFor={compact ? "tanya-popup" : "tanya"} className="sr-only">
+          <label htmlFor="tanya-asisten" className="sr-only">
             Pertanyaan
           </label>
           <textarea
-            id={compact ? "tanya-popup" : "tanya"}
+            id="tanya-asisten"
             ref={area}
             value={teks}
             maxLength={MAKS}
@@ -204,7 +234,7 @@ export function ChatBody({ compact = false }: { compact?: boolean }) {
                 kirimPesan(teks)
               }
             }}
-            placeholder="Tulis pertanyaan"
+            placeholder="Tanya asisten tentang toko..."
             className="max-h-40 min-w-0 flex-1 resize-none bg-transparent px-1 py-1 text-base outline-none placeholder:text-muted-foreground"
           />
           <Button
@@ -225,35 +255,24 @@ export function ChatBody({ compact = false }: { compact?: boolean }) {
   )
 }
 
-function Gelembung({ m, compact }: { m: PesanChat; compact: boolean }) {
-  const AvatarAsisten = () => (
-    <span
-      className={cn(
-        "grid shrink-0 place-items-center rounded-full bg-teh",
-        compact ? "size-8" : "size-10"
-      )}
-      aria-hidden
-    >
-      <Coffee className={cn("text-primary-foreground", compact ? "size-4" : "size-5")} />
-    </span>
-  )
+function Gelembung({ m }: { m: PesanChat }) {
 
   if (m.peran === "pengguna")
     return (
       <li className="ml-auto max-w-[85%]">
-        <div className="rounded-2xl rounded-br-md bg-primary px-4 py-2.5 whitespace-pre-wrap text-primary-foreground">{m.isi}</div>
+        <div className="rounded-2xl rounded-br-md bg-teh px-4 py-2.5 whitespace-pre-wrap text-primary-foreground">{m.isi}</div>
         <p className="num mt-1 text-right text-xs text-muted-foreground">{jam(m.waktu)}</p>
       </li>
     )
 
   return (
-    <li className={compact ? "max-w-[95%]" : "max-w-[92%]"}>
+    <li className="max-w-[92%]">
       <div className="flex items-start gap-2.5">
         <AvatarAsisten />
         <div
           className={cn(
-            "min-w-0 flex-1 rounded-2xl rounded-tl-md border border-mint/30 bg-mint-muda px-4 py-3",
-            m.ditolak && "border-border bg-muted"
+            "min-w-0 flex-1 rounded-2xl rounded-tl-md border border-teh/30 bg-teh-muda px-4 py-3",
+            m.ditolak && "border-border bg-muted/60"
           )}
         >
           {m.ditolak && (
