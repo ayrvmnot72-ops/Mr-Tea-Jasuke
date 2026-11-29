@@ -16,6 +16,9 @@ PENOLAKAN = (
     "Maaf, saya hanya bisa membantu soal operasional toko seperti stok, omzet, "
     "perkiraan belanja, dan panduan SOP. Silakan ajukan pertanyaan terkait hal tersebut."
 )
+SAPAAN = (
+    "Halo! Ada yang bisa saya bantu soal stok, omzet, perkiraan belanja, atau panduan SOP?"
+)
 TIDAK_TERSEDIA = {
     "CEK_STOK": "Maaf, data stok saat ini tidak tersedia, jadi saya belum bisa menjawab.",
     "OMZET_PENJUALAN": "Maaf, data penjualan hari ini tidak tersedia, jadi saya belum bisa menjawab.",
