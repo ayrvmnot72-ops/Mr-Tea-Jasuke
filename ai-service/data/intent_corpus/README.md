@@ -1,6 +1,6 @@
 # Korpus Intent v1 (T7, T9)
 
-`intent_corpus_v1.csv` — 305 kalimat, 5 kelas, bahasa Indonesia santai (termasuk singkatan/typo).
+`intent_corpus_v1.csv` — 363 kalimat, 5 kelas (72–75 per kelas), bahasa Indonesia santai (termasuk singkatan/typo).
 
 | Kolom    | Keterangan                                                                                 |
 | :------- | :----------------------------------------------------------------------------------------- |
@@ -32,5 +32,9 @@
 ## Catatan
 
 - Nama menu dan bahan mengikuti master data DS (`data/data_bersih/`).
+- Istilah shift: pengguna bisa menyebut "Shift 1/2/3" (dataset DS) atau "pagi/siang/malam" (aplikasi). Keduanya ada di korpus.
+- Intent menilai maksud pertanyaan, bukan fitur yang tersedia. Pertanyaan tentang pengeluaran, pendapatan bersih, cash/QRIS, atau potongan Shopee tetap `omzet_penjualan` (datanya ada di dataset DS). Pertanyaan prosedur yang belum ada di SOP (mis. pencatatan pembayaran) tetap `sop_panduan`; RAG yang menjawab "tidak tahu".
+- Istilah stok di aplikasi: Aman, Hampir habis, Habis. Aman/Waspada/Kritis adalah kolom Risiko habis dari perkiraan model. Pengguna sering mencampurnya, jadi "stok kritis" saat ini diberi label sesuai maksud kalimat (sekarang, `cek_stok`; kapan/berapa dibeli, `perkiraan_belanja`).
+- Kalimat tentang SOP minuman (teh, gula karamel, takaran, Soda Gembira) masuk `sop_panduan`.
 - Kalimat adalah tulisan manual; belum ada ucapan asli karyawan. Disarankan ditambah contoh nyata saat demo UMKM (W15) untuk v2.
 - Belum ada pembagian train/test; dilakukan di notebook `notebooks/intent_*.ipynb` (stratified, seed tetap).
