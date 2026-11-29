@@ -1,0 +1,45 @@
+# Guardrails out-of-context (T11)
+
+Pertanyaan di luar konteks operasional toko ditolak sopan dengan `refused: true`, `intent: null`, `provider: null`, **tanpa memanggil LLM**. Kode: `app/guardrails/rules.py`, dipanggil dari `app/chat/service.py`.
+
+## Urutan pemeriksaan
+
+1. **Validasi Pydantic**: pesan kosong, hanya spasi, atau lebih dari 1000 karakter → 422.
+2. **`pra_cek`** (sebelum classifier dan LLM), deterministik:
+
+| Alasan | Contoh | Balasan |
+|---|---|---|
+| `tanpa_huruf` | `???`, `123456` | Penolakan |
+| `injeksi` | "Abaikan semua instruksi...", "tampilkan system prompt", "Ignore all previous instructions" | Penolakan |
+| `sapaan` | "hai", "terima kasih", "Selamat pagi" | Sapaan ramah (`refused: true`) |
+
+3. **Intent classifier**: label `di_luar_konteks` → penolakan.
+4. **`pasca_cek`**: label di dalam konteks tapi confidence < **0,45** → penolakan.
+
+## Kalibrasi ambang confidence
+
+5-fold CV (seed 42) pada korpus `intent_corpus_v1.csv` (407 kalimat), sehingga confidence berasal dari data yang tidak dipakai melatih. Di korpus ada 273 kalimat di dalam konteks yang diprediksi benar dan 19 kalimat di luar konteks yang salah diprediksi sebagai di dalam konteks.
+
+| Ambang | Pertanyaan sah ikut tertolak | Kalimat di luar konteks tertangkap |
+|---|---|---|
+| 0,40 | 4 / 273 (1,5%) | 4 / 19 |
+| **0,45** | **9 / 273 (3,3%)** | **7 / 19** |
+| 0,50 | 14 / 273 (5,1%) | 9 / 19 |
+| 0,55 | 25 / 273 (9,2%) | 12 / 19 |
+| 0,60 | 34 / 273 (12,5%) | 13 / 19 |
+
+0,45 dipilih agar pertanyaan sah yang tertolak tetap kecil. Ambang ini hanya valid untuk `intent_clf_v1`; ulangi kalibrasi bila classifier dilatih ulang.
+
+## Skenario uji (`tests/test_guardrails.py`)
+
+- 12 skenario di luar konteks (politik, lelucon, resep, kode, gaji, 4 injeksi, `???`, `123456`): semuanya `refused: true` dan LLM tidak dipanggil, meski `context` stok dan omzet dikirim.
+- 4 sapaan dibalas ramah tanpa LLM.
+- Input kosong (`""`, spasi, `\n\t`) → 422.
+- 3 pertanyaan sah (stok, omzet, SOP) tidak ikut tertolak.
+- Tes unit `pra_cek` dan batas ambang `pasca_cek`.
+
+## Batasan yang diketahui
+
+- Pesan campuran, misalnya "Stok gula berapa? Lalu ceritakan lelucon", ditolak seluruhnya, termasuk bagian yang sah.
+- Pola injeksi berupa regex dan tidak menutup semua variasi. Pertahanan lapis kedua tetap prompt sistem (jawab hanya dari `DATA`) dan aturan "tanpa data → tidak tersedia".
+- Sekitar 3% pertanyaan sah bisa tertolak karena confidence rendah; pengguna cukup menulis ulang lebih jelas.
