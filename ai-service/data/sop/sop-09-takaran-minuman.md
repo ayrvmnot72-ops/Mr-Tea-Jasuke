@@ -60,9 +60,3 @@ C. Tambahkan es batu secukupnya.
 D. Tuangkan Fanta putih secara perlahan.
 
 Dilarang keras mengaduk. Ikuti urutan langkah sesuai prosedur agar tampilan berlapis tetap terjaga.
-
-## Yang perlu dikonfirmasi
-
-- [PERLU KONFIRMASI PIC] Jenis gula pada takaran "ml gula" (cair, kemungkinan gula karamel dari SOP Pembuatan Gula Karamel).
-- [PERLU KONFIRMASI PIC] Takaran ini untuk ukuran gelas reguler (250 ml); takaran ukuran Jumbo belum tersedia.
-- [PERLU KONFIRMASI PIC] Daftar menu di master data memakai nama Jeruk Peras, Jeruk Nipis, dan Teh Kampul; "Lemon Tea" belum ada di master menu.

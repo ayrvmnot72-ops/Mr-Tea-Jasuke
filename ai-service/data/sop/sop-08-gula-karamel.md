@@ -26,7 +26,3 @@ sumber: docs/SOP_Minuman.md (bagian B)
 9. Saring gula karamel ke dalam teko atau wadah yang telah disiapkan.
 10. Gula siap digunakan.
 11. Cuci dandang, saringan gula, dan sotel menggunakan sabun hingga bersih.
-
-## Yang perlu dikonfirmasi
-
-- [PERLU KONFIRMASI PIC] Takaran "sedikit garam" belum berupa angka.

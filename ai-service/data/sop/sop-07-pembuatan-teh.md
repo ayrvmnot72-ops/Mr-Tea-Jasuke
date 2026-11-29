@@ -20,8 +20,3 @@ sumber: docs/SOP_Minuman.md (bagian A)
 9. Setelah 14 menit, saring dan tuangkan air ke dalam termos jumbo yang telah disiapkan.
 10. Air teh tawar siap digunakan atau disajikan.
 11. Bersihkan dandang, saringan teh, corong, dan saringan kopi dengan membilas menggunakan air mengalir.
-
-## Yang perlu dikonfirmasi
-
-- [PERLU KONFIRMASI PIC] Langkah 7: teks asli menyebut teh dimasukkan "sejak menit awal perebusan + 14 menit", sedangkan langkah 4-8 menunjukkan teh dimasukkan setelah air mendidih dan tenang. Mohon dipastikan waktu memasukkan teh.
-- [PERLU KONFIRMASI PIC] Takaran teh oplosan per 6 liter air tidak disebut.
