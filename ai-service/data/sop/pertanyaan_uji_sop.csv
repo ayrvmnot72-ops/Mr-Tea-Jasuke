@@ -1,0 +1,31 @@
+id,pertanyaan,dokumen_sumber,bagian,ekspektasi
+SOP-Q01,Bagaimana cara membuka shift?,sop-01-buka-shift,Langkah,dijawab
+SOP-Q02,Apa saja nama shift yang bisa dipilih?,sop-01-buka-shift,Langkah,dijawab
+SOP-Q03,Stok awal shift diambil dari mana?,sop-01-buka-shift,Asal stok awal,dijawab
+SOP-Q04,Apakah keluar dari aplikasi menutup shift?,sop-06-akun-dan-penggunaan,Pertanyaan yang sering muncul,dijawab
+SOP-Q05,Bagaimana cara mencatat pesanan dari Shopee Food?,sop-02-catat-pesanan,Mencatat pesanan,dijawab
+SOP-Q06,Apa yang terjadi pada stok setelah pesanan disimpan?,sop-02-catat-pesanan,Mencatat pesanan,dijawab
+SOP-Q07,Kenapa menu tampil redup dengan tulisan Bahan kurang?,sop-02-catat-pesanan,Mencatat pesanan,dijawab
+SOP-Q08,Bagaimana mencatat bahan baku yang baru dibeli?,sop-02-catat-pesanan,Mencatat barang masuk,dijawab
+SOP-Q09,"Saya salah memasukkan pesanan, bagaimana memperbaikinya?",sop-02-catat-pesanan,Jika salah memasukkan pesanan,dijawab
+SOP-Q10,Apa langkah menutup shift?,sop-03-tutup-shift-selisih-stok,Langkah tutup shift,dijawab
+SOP-Q11,Kapan catatan wajib diisi saat tutup shift?,sop-03-tutup-shift-selisih-stok,Selisih dan toleransi,dijawab
+SOP-Q12,Apa itu toleransi selisih?,sop-03-tutup-shift-selisih-stok,Selisih dan toleransi,dijawab
+SOP-Q13,Siapa yang boleh membuka rekap harian?,sop-04-rekap-harian,Hak akses,dijawab
+SOP-Q14,Apa saja isi rekap harian?,sop-04-rekap-harian,Isi rekap harian,dijawab
+SOP-Q15,Apa arti status stok Hampir habis dan Habis?,sop-05-stok-dan-belanja,Stok bahan,dijawab
+SOP-Q16,Perkiraan belanja dibuat berdasarkan apa?,sop-05-stok-dan-belanja,Perkiraan belanja,dijawab
+SOP-Q17,Ada dua peran apa saja di aplikasi?,sop-06-akun-dan-penggunaan,Peran,dijawab
+SOP-Q18,Kenapa muncul tulisan server sedang dinyalakan?,sop-06-akun-dan-penggunaan,Pertanyaan yang sering muncul,dijawab
+SOP-Q19,Berapa liter air untuk merebus teh?,sop-07-pembuatan-teh,Langkah-langkah,dijawab
+SOP-Q20,Berapa lama teh didiamkan di dandang setelah dimasukkan?,sop-07-pembuatan-teh,Langkah-langkah,dijawab
+SOP-Q21,Berapa air yang dipakai untuk 1 kg gula saat membuat gula karamel?,sop-08-gula-karamel,Takaran Standar,dijawab
+SOP-Q22,Apa yang ditambahkan setelah gula karamel mendidih?,sop-08-gula-karamel,Langkah-langkah,dijawab
+SOP-Q23,Berapa takaran standar teh kalau pelanggan tidak menyebut tingkat gula?,sop-09-takaran-minuman,Tea,dijawab
+SOP-Q24,Berapa takaran Tea Kampul?,sop-09-takaran-minuman,Tea Kampul,dijawab
+SOP-Q25,Bagaimana urutan membuat Soda Gembira?,sop-09-takaran-minuman,Soda Gembira,dijawab
+SOP-Q26,Apakah Soda Gembira boleh diaduk?,sop-09-takaran-minuman,Soda Gembira,dijawab
+SOP-Q27,Jam berapa shift pagi dimulai?,-,-,tidak_tahu
+SOP-Q28,Berapa toleransi selisih untuk gula pasir?,-,-,tidak_tahu
+SOP-Q29,Bagaimana cara membuat Jasuke?,-,-,tidak_tahu
+SOP-Q30,Berapa takaran minuman Jumbo?,-,-,tidak_tahu

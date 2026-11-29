@@ -1,0 +1,34 @@
+{
+  "nama": "intent_clf_v1",
+  "versi": "v1",
+  "tanggal": "2026-11-29",
+  "model": "TfidfVectorizer(kata 1-2gram + char_wb 2-5gram) + LogisticRegression(C=10, class_weight=balanced)",
+  "kelas": [
+    "cek_stok",
+    "di_luar_konteks",
+    "omzet_penjualan",
+    "perkiraan_belanja",
+    "sop_panduan"
+  ],
+  "korpus": {
+    "berkas": "intent_corpus_v1.csv",
+    "jumlah": 407,
+    "per_kelas": {
+      "cek_stok": 72,
+      "di_luar_konteks": 106,
+      "omzet_penjualan": 72,
+      "perkiraan_belanja": 72,
+      "sop_panduan": 85
+    },
+    "sha256": "6db2f6bf7c55c6217d20ccba917bc00eb2780454ffc207f0c06f00747de5c0cc"
+  },
+  "evaluasi": {
+    "f1_macro_cv5": 0.8871,
+    "f1_macro_holdout": 0.9006,
+    "seed": 42
+  },
+  "lingkungan": {
+    "scikit_learn": "1.8.0",
+    "numpy": "1.26.4"
+  }
+}
