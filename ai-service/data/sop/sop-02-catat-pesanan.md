@@ -1,29 +1,33 @@
 ---
 id: sop-02-catat-pesanan
 judul: SOP Catat Pesanan dan Barang Masuk
-status: draf
-catatan: Draf AE dari alur di project plan. Bagian [PERLU KONFIRMASI PIC] harus divalidasi pemilik/PIC UMKM sebelum dipakai RAG.
+status: sesuai-aplikasi
+sumber: frontend/src/features/pos/PosPage.tsx, features/stock/StockInPage.tsx, features/orders/OrdersPage.tsx, features/help/HelpPage.tsx (frontend origin/main, 2026-11-29)
 ---
 
 # SOP Catat Pesanan dan Barang Masuk
 
 ## Mencatat pesanan
 
-1. Pilih menu dan jumlah pesanan.
-2. Pilih kanal penjualan: Toko atau Shopee Food.
-3. Pilih metode bayar: Cash atau QRIS.
-4. Periksa total harga yang dihitung otomatis, lalu simpan.
-5. Stok bahan baku terpotong otomatis sesuai takaran menu.
+1. Pilih kanal Toko atau Shopee Food. Harga menyesuaikan kanal; jika harga Shopee Food kosong, dipakai harga toko.
+2. Ketuk kartu menu. Setiap ketukan menambah satu porsi.
+3. Ubah jumlah di nota bila perlu.
+4. Tekan Simpan Pesanan. Stok bahan terpotong otomatis sesuai takaran menu.
 
-## Pesanan Shopee Food
+Menu tampil redup dengan tulisan "Bahan kurang" jika stok salah satu bahan pada takaran menu tidak cukup untuk satu porsi. Catat barang masuk bila bahan sudah dibeli.
 
-Pesanan Shopee Food diinput manual dengan memilih kanal Shopee Food. Potongan pajak/komisi Shopee Food dicatat pada rekap keuangan harian.
+Pesanan yang tersimpan muncul di Riwayat pesanan. Karyawan melihat pesanan shift yang sedang berjalan; pemilik melihat pesanan per tanggal.
 
 ## Mencatat barang masuk
 
-Saat bahan baku baru datang, catat sebagai barang masuk agar stok bertambah.
+1. Buka Stok, lalu Catat barang masuk.
+2. Pilih bahan dan isi jumlah yang dibeli.
+3. Isi catatan bila perlu (opsional, maksimal 100 karakter).
+4. Tambah baris untuk bahan lain bila perlu.
+5. Tekan Simpan Barang Masuk. Stok bertambah setelah disimpan.
 
-## Jika terjadi salah input
+## Jika salah memasukkan pesanan
 
-- [PERLU KONFIRMASI PIC] Prosedur koreksi atau pembatalan pesanan yang sudah tersimpan.
-- Input kosong atau negatif ditolak oleh aplikasi.
+Pesanan yang sudah disimpan belum bisa dibatalkan dari aplikasi. Tulis kejadiannya di catatan shift saat tutup shift agar pemilik bisa menyesuaikan.
+
+Pesanan atau barang masuk dengan isian kosong atau jumlah tidak valid tidak bisa disimpan.

@@ -1,25 +1,32 @@
 ---
 id: sop-01-buka-shift
 judul: SOP Buka Shift
-status: draf
-catatan: Draf AE dari alur di project plan. Bagian [PERLU KONFIRMASI PIC] harus divalidasi pemilik/PIC UMKM sebelum dipakai RAG.
+status: sesuai-aplikasi
+sumber: frontend/src/features/shift/ShiftPage.tsx, features/help/HelpPage.tsx (frontend origin/main, 2026-11-29)
 ---
 
 # SOP Buka Shift
 
 ## Tujuan
 
-Memastikan stok awal shift sesuai hasil penutupan shift sebelumnya.
+Memulai shift dengan stok awal yang sama dengan isi rak.
 
 ## Langkah
 
-1. Login ke aplikasi sebagai karyawan.
-2. Buka shift baru; aplikasi menampilkan stok awal bahan baku dari hasil penutupan shift sebelumnya.
-3. Periksa stok awal yang tampil dengan kondisi bahan di toko.
-4. Isi nama penanggung jawab (PJ) shift.
-5. Mulai mencatat pesanan.
+1. Login dengan nama pengguna dan kata sandi.
+2. Buka halaman Shift.
+3. Pilih nama shift: Pagi, Siang, atau Malam. Aplikasi mengusulkan shift berikutnya sesuai urutan hari ini.
+4. Cocokkan stok awal di layar dengan isi rak.
+5. Centang konfirmasi, lalu tekan Buka Shift.
+6. Setelah shift terbuka, aplikasi membuka halaman PoS dan pesanan sudah bisa dicatat.
 
-## Yang perlu dikonfirmasi
+## Asal stok awal
 
-- [PERLU KONFIRMASI PIC] Jam mulai tiap shift (Shift 1, 2, 3).
-- [PERLU KONFIRMASI PIC] Tindakan jika stok awal di aplikasi berbeda dengan kondisi fisik.
+Stok awal diambil dari penutupan shift sebelumnya. Layar menampilkan shift, tanggal, dan nama karyawan yang menutupnya, serta tautan ke rekap shift sebelumnya. Jika belum ada shift sebelumnya, stok awal diambil dari data master bahan.
+
+## Shift yang sedang berjalan
+
+- Shift tetap berjalan sampai ditutup lewat halaman Tutup Shift. Keluar dari aplikasi tidak menutup shift.
+- Karyawan lain tetap bisa mencatat pesanan dan barang masuk di shift yang dibuka karyawan lain.
+- Catat pesanan, catat barang masuk, dan tutup shift hanya bisa dilakukan saat ada shift aktif.
+- Halaman Shift menampilkan jumlah pesanan, omzet sementara, dan jumlah catatan barang masuk.

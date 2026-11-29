@@ -1,26 +1,33 @@
 ---
 id: sop-04-rekap-harian
 judul: SOP Rekap Harian
-status: draf
-catatan: Draf AE dari alur di project plan. Bagian [PERLU KONFIRMASI PIC] harus divalidasi pemilik/PIC UMKM sebelum dipakai RAG.
+status: sesuai-aplikasi
+sumber: frontend/src/features/recap/RecapDetailPage.tsx, RecapListPage.tsx, app/router.tsx (frontend origin/main, 2026-11-29)
 ---
 
 # SOP Rekap Harian
 
 ## Tujuan
 
-Menyusun rekap penjualan dan keuangan harian tanpa hitung manual.
+Melihat hasil penjualan dan stok per hari tanpa hitung manual.
 
-## Alur
+## Cara membuka
 
-1. Setelah Shift 3 (malam) ditutup, aplikasi menyusun rekap harian otomatis.
-2. Rekap memuat omzet per shift, total Cash dan QRIS, potongan Shopee Food, pengeluaran, dan pendapatan bersih.
-3. Rekap dapat dibuka per tanggal.
+1. Login sebagai pemilik.
+2. Buka Rekap harian, lalu pilih tanggal. Tombol hari sebelumnya dan berikutnya tersedia.
+
+## Isi rekap harian
+
+- Omzet, jumlah pesanan, dan omzet per kanal (Toko dan Shopee Food).
+- Rekap per shift: nama shift, karyawan yang membuka, dan jam buka.
+- Menu terjual.
+- Stok harian beserta total selisih; bahan yang melewati toleransi disorot.
+- Catatan dari shift, termasuk catatan per bahan.
+
+## Status rekap
+
+Rekap berstatus Sementara selama belum semua shift hari itu ditutup, dan Final setelah semua shift ditutup. Jika tidak ada shift yang dibuka pada tanggal itu, aplikasi menampilkan "Belum ada data untuk tanggal ini".
 
 ## Hak akses
 
-Rekap harian dan data master hanya dapat diakses oleh pemilik. Karyawan tidak dapat membukanya.
-
-## Yang perlu dikonfirmasi
-
-- [PERLU KONFIRMASI PIC] Cara mencatat pengeluaran harian (belanja bahan, biaya lain) dan siapa yang mengisi.
+Rekap harian hanya dapat diakses pemilik. Karyawan membuka rekap shift setelah menutup shift, dan pemilik dapat membuka rekap harian dari rekap shift.
