@@ -13,4 +13,13 @@ SOP-Q11,Apa arti status stok Aman Waspada dan Kritis?,sop-05-stok-dan-belanja,St
 SOP-Q12,Perkiraan belanja dibuat berdasarkan apa?,sop-05-stok-dan-belanja,Perkiraan belanja,dijawab
 SOP-Q13,Ada dua peran apa saja di aplikasi?,sop-06-akun-dan-penggunaan,Peran,dijawab
 SOP-Q14,Berapa batas selisih stok yang dianggap wajar?,sop-03-tutup-shift-selisih-stok,Jika ada selisih stok,tidak_tahu
-SOP-Q15,Bagaimana standar kebersihan alat jualan?,sop-06-akun-dan-penggunaan,Yang perlu dikonfirmasi,tidak_tahu
+SOP-Q15,Bagaimana cara membuat Jasuke?,sop-06-akun-dan-penggunaan,Yang perlu dikonfirmasi,tidak_tahu
+SOP-Q16,Berapa liter air untuk merebus teh?,sop-07-pembuatan-teh,Langkah-langkah,dijawab
+SOP-Q17,Berapa lama teh didiamkan di dandang setelah dimasukkan?,sop-07-pembuatan-teh,Langkah-langkah,dijawab
+SOP-Q18,Berapa air yang dipakai untuk 1 kg gula saat membuat gula karamel?,sop-08-gula-karamel,Takaran Standar,dijawab
+SOP-Q19,Apa yang ditambahkan setelah gula karamel mendidih?,sop-08-gula-karamel,Langkah-langkah,dijawab
+SOP-Q20,Berapa takaran standar teh kalau pelanggan tidak menyebut tingkat gula?,sop-09-takaran-minuman,Tea,dijawab
+SOP-Q21,Berapa takaran Tea Kampul?,sop-09-takaran-minuman,Tea Kampul,dijawab
+SOP-Q22,Bagaimana urutan membuat Soda Gembira?,sop-09-takaran-minuman,Soda Gembira,dijawab
+SOP-Q23,Apakah Soda Gembira boleh diaduk?,sop-09-takaran-minuman,Soda Gembira,dijawab
+SOP-Q24,Berapa takaran minuman Jumbo?,sop-09-takaran-minuman,Yang perlu dikonfirmasi,tidak_tahu
