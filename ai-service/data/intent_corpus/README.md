@@ -9,7 +9,7 @@
 | `label`  | Salah satu dari 5 kelas di bawah                                                           |
 | `sumber` | `manual_ae` (ditulis AE). Nilai lain, mis. `manual_ds`, dipakai jika Agnetha menambah data |
 
-> sesuaikan dengan format T7.
+> Format kolom ini usulan sementara AE. Jika DS (T7) menetapkan format lain, file ini disesuaikan.
 
 ## Kelas
 
