@@ -1,6 +1,6 @@
 # Korpus Intent v1 (T7, T9)
 
-`intent_corpus_v1.csv` — 363 kalimat, 5 kelas (72–75 per kelas), bahasa Indonesia santai (termasuk singkatan/typo).
+`intent_corpus_v1.csv` — 407 kalimat, 5 kelas (72–106 per kelas; `di_luar_konteks` paling banyak karena topiknya paling beragam), bahasa Indonesia santai (termasuk singkatan/typo).
 
 | Kolom    | Keterangan                                                                                 |
 | :------- | :----------------------------------------------------------------------------------------- |
@@ -37,4 +37,4 @@
 - Istilah stok di aplikasi: Aman, Hampir habis, Habis. Aman/Waspada/Kritis adalah kolom Risiko habis dari perkiraan model. Pengguna sering mencampurnya, jadi "stok kritis" saat ini diberi label sesuai maksud kalimat (sekarang, `cek_stok`; kapan/berapa dibeli, `perkiraan_belanja`).
 - Kalimat tentang SOP minuman (teh, gula karamel, takaran, Soda Gembira) masuk `sop_panduan`.
 - Kalimat adalah tulisan manual; belum ada ucapan asli karyawan. Disarankan ditambah contoh nyata saat demo UMKM (W15) untuk v2.
-- Belum ada pembagian train/test; dilakukan di notebook `notebooks/intent_*.ipynb` (stratified, seed tetap).
+- Pembagian train/test dan evaluasi ada di `notebooks/intent_baseline.ipynb` (holdout 20% stratified dan CV-5, seed 42).
