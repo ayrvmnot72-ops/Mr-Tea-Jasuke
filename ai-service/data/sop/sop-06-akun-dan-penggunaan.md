@@ -24,5 +24,5 @@ Aplikasi menyediakan onboarding dan bantuan pada antarmuka. Pertanyaan operasion
 
 ## Yang perlu dikonfirmasi
 
-- [PERLU KONFIRMASI PIC] Standar takaran/pembuatan produk dan standar kebersihan; belum tersedia sebagai SOP tertulis.
+- [PERLU KONFIRMASI PIC] Standar pembuatan Jasuke dan snack, serta standar kebersihan area jualan; belum tersedia sebagai SOP tertulis. SOP minuman sudah tersedia di sop-07 sampai sop-09.
 - [PERLU KONFIRMASI PIC] Prosedur jika aplikasi error saat pencatatan.
