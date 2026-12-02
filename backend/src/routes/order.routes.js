@@ -1,0 +1,19 @@
+import { Router } from 'express';
+import * as orderController from '../controllers/order.controller.js';
+import auth from '../middlewares/auth.js';
+import validate from '../middlewares/validate.js';
+import {
+  createOrderSchema,
+  listOrdersSchema,
+  orderIdParamSchema,
+} from '../validators/order.validator.js';
+
+const router = Router();
+
+router.use(auth);
+
+router.post('/', validate(createOrderSchema), orderController.createOrder);
+router.get('/', validate(listOrdersSchema), orderController.getOrders);
+router.get('/:id', validate(orderIdParamSchema), orderController.getOrderById);
+
+export default router;

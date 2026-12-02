@@ -8,6 +8,16 @@ export const CHANNELS = Object.freeze({
   SHOPEE_FOOD: 'SHOPEE_FOOD',
 });
 
+export const PAYMENT_METHODS = Object.freeze({
+  CASH: 'CASH',
+  QRIS: 'QRIS',
+});
+
+export const ORDER_STATUS = Object.freeze({
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED',
+});
+
 export const MOVEMENT_TYPES = Object.freeze({
   SALE: 'SALE',
   INCOMING: 'INCOMING',
@@ -40,5 +50,14 @@ export const ERROR_CODES = Object.freeze({
   FORBIDDEN: 'FORBIDDEN',
   NOT_FOUND: 'NOT_FOUND',
   CONFLICT: 'CONFLICT',
+  SHIFT_NOT_OPEN: 'SHIFT_NOT_OPEN',
+  SHIFT_ALREADY_CLOSED: 'SHIFT_ALREADY_CLOSED',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 });
+
+export const SHIFT_STATUS = Object.freeze({
+  OPEN: 'OPEN',
+  CLOSED: 'CLOSED',
+});
+
+export const SHIFT_NUMBERS = Object.freeze([1, 2, 3]);

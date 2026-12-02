@@ -47,7 +47,10 @@ enum InferenceType {
   FORECAST
   CHAT
 }
-
+enum PaymentMethod {
+  CASH
+  QRIS
+}
 enum MenuCategory {
   MINUMAN_REGULER
   MINUMAN_JUMBO
@@ -156,18 +159,20 @@ model Shift {
 }
 
 model Order {
-  id          Int             @id @default(autoincrement())
-  shiftId     Int
-  createdById Int
-  channel     Channel
-  status      OrderStatus     @default(COMPLETED)
-  totalAmount Int
-  createdAt   DateTime        @default(now())
+  id            Int           @id @default(autoincrement())
+  shiftId       Int
+  createdById   Int
+  channel       Channel
+  paymentMethod PaymentMethod @default(CASH)
+  status        OrderStatus   @default(COMPLETED)
+  totalAmount   Int
+  cancelledAt   DateTime?
+  createdAt     DateTime      @default(now())
 
-  shift       Shift           @relation(fields: [shiftId], references: [id])
-  createdBy   User            @relation(fields: [createdById], references: [id])
-  items       OrderItem[]
-  movements   StockMovement[]
+  shift         Shift           @relation(fields: [shiftId], references: [id])
+  createdBy     User            @relation(fields: [createdById], references: [id])
+  items         OrderItem[]
+  movements     StockMovement[]
 
   @@index([shiftId])
   @@index([createdAt])
@@ -222,16 +227,20 @@ model ShiftStockCount {
 }
 
 model DailyRecap {
-  id                   Int      @id @default(autoincrement())
-  date                 DateTime @unique @db.Date
+  id                   Int        @id @default(autoincrement())
+  date                 DateTime   @unique @db.Date
   totalRevenue         Int
   totalOrders          Int
   revenueByChannel     Json
+  revenueByShift       Json
+  revenueByPayment     Json
+  shopeeFee            Int?
   topMenu              Json
-  totalStockDifference Decimal  @db.Decimal(10, 2)
+  totalStockDifference Decimal    @db.Decimal(10, 2)
   forecastSummary      Json?
-  generatedAt DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  dataSource           DataSource @default(ASLI)
+  generatedAt          DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
 }
 
 model InferenceLog {
