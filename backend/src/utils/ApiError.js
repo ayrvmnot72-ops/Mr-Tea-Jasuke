@@ -48,11 +48,11 @@ export default class ApiError extends Error {
     });
   }
 
-  static conflict(message = 'Konflik data') {
+static conflict(message = 'Konflik data', code = ERROR_CODES.CONFLICT) {
     return new ApiError({
       statusCode: 409,
       message,
-      code: ERROR_CODES.CONFLICT,
+      code,
     });
   }
 }

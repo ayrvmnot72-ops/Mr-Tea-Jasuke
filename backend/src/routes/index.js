@@ -4,7 +4,11 @@ import prisma from '../config/prisma.js';
 import auth from '../middlewares/auth.js';
 import authRoutes from './auth.routes.js';
 import menuRoutes from './menu.routes.js';
+import orderRoutes from './order.routes.js';
+import stockRoutes from './stock.routes.js';
 import ingredientRoutes from './ingredient.routes.js';
+import shiftRoutes from './shift.routes.js';
+import recapRoutes from './recap.routes.js';
 import { sendSuccess } from '../utils/response.js';
 import { ERROR_CODES } from '../utils/constants.js';
 
@@ -45,5 +49,9 @@ router.get('/config', auth, (_req, res) => {
 router.use('/auth', authRoutes);
 router.use('/menu-items', menuRoutes);
 router.use('/ingredients', ingredientRoutes);
+router.use('/orders', orderRoutes);
+router.use('/stock', stockRoutes);
+router.use('/shifts', shiftRoutes);
+router.use('/recaps', recapRoutes);
 
 export default router;

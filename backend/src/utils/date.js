@@ -14,3 +14,9 @@ export function getJakartaDateOnly(date = new Date()) {
   const dateStr = getJakartaDateString(date);
   return new Date(`${dateStr}T00:00:00.000Z`);
 }
+
+export function getJakartaDayRange(dateStr) {
+  const start = new Date(`${dateStr}T00:00:00.000+07:00`);
+  const end = new Date(`${dateStr}T23:59:59.999+07:00`);
+  return { start, end };
+}
