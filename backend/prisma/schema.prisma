@@ -1,0 +1,253 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+enum OrderStatus {
+  COMPLETED
+  CANCELLED
+}
+
+enum Role {
+  OWNER
+  EMPLOYEE
+}
+
+enum Channel {
+  STORE
+  SHOPEE_FOOD
+}
+
+enum PriceSource {
+  ASLI
+  ASUMSI
+}
+
+enum ShiftStatus {
+  OPEN
+  CLOSED
+}
+
+enum MovementType {
+  SALE
+  INCOMING
+  ADJUSTMENT
+}
+
+enum InferenceType {
+  FORECAST
+  CHAT
+}
+
+enum MenuCategory {
+  MINUMAN_REGULER
+  MINUMAN_JUMBO
+  MINUMAN_VARIAN
+  MINUMAN_VARIAN_JUMBO
+  JASUKE
+  SNACK_MAKANAN
+  LAIN_LAIN
+}
+
+enum RecipeSource {
+  ASUMSI_RESEP
+  KONFIRMASI_PIC
+}
+
+enum DataSource {
+  ASLI
+  ASUMSI
+  SIMULASI
+}
+
+model User {
+  id           Int             @id @default(autoincrement())
+  name         String
+  username     String          @unique
+  passwordHash String
+  role         Role            @default(EMPLOYEE)
+  isActive     Boolean         @default(true)
+  createdAt    DateTime        @default(now())
+
+  openedShifts Shift[]         @relation("OpenedShifts")
+  closedShifts Shift[]         @relation("ClosedShifts")
+  orders       Order[]
+  movements    StockMovement[]
+  inferences   InferenceLog[]
+}
+
+model MenuItem {
+  id           Int          @id @default(autoincrement())
+  code         String       @unique
+  name         String
+  category     MenuCategory
+  price        Int
+  isActive     Boolean      @default(true)
+  priceSource  PriceSource  @default(ASUMSI)
+  recipeSource RecipeSource @default(ASUMSI_RESEP)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  recipes      Recipe[]
+  orderItems   OrderItem[]
+}
+
+model Ingredient {
+  id                  Int               @id @default(autoincrement())
+  code                String            @unique
+  name                String
+  category            String            @default("Bahan Utama")
+  unit                String
+  currentStock        Decimal           @db.Decimal(10, 2)
+  defaultOpeningStock Decimal           @db.Decimal(10, 2)
+  minStock            Decimal           @db.Decimal(10, 2)
+  criticalStock       Decimal           @db.Decimal(10, 2)
+  isActive            Boolean           @default(true)
+  dataSource          DataSource        @default(ASUMSI)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  recipes             Recipe[]
+  movements           StockMovement[]
+  shiftCounts         ShiftStockCount[]
+}
+
+model Recipe {
+  id           Int        @id @default(autoincrement())
+  menuItemId   Int
+  ingredientId Int
+  quantity     Decimal    @db.Decimal(10, 2)
+
+  menuItem     MenuItem   @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+
+  @@unique([menuItemId, ingredientId])
+}
+
+model Shift {
+  id           Int               @id @default(autoincrement())
+  date         DateTime          @db.Date
+  shiftNumber  Int
+  status       ShiftStatus       @default(OPEN)
+  openedById   Int
+  closedById   Int?
+  openedAt     DateTime          @default(now())
+  closedAt     DateTime?
+  totalRevenue Int               @default(0)
+  totalOrders  Int               @default(0)
+
+  openedBy     User              @relation("OpenedShifts", fields: [openedById], references: [id])
+  closedBy     User?             @relation("ClosedShifts", fields: [closedById], references: [id])
+  orders       Order[]
+  movements    StockMovement[]
+  stockCounts  ShiftStockCount[]
+
+  @@unique([date, shiftNumber])
+  @@index([date])
+}
+
+model Order {
+  id          Int             @id @default(autoincrement())
+  shiftId     Int
+  createdById Int
+  channel     Channel
+  status      OrderStatus     @default(COMPLETED)
+  totalAmount Int
+  createdAt   DateTime        @default(now())
+
+  shift       Shift           @relation(fields: [shiftId], references: [id])
+  createdBy   User            @relation(fields: [createdById], references: [id])
+  items       OrderItem[]
+  movements   StockMovement[]
+
+  @@index([shiftId])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id         Int      @id @default(autoincrement())
+  orderId    Int
+  menuItemId Int
+  quantity   Int
+  unitPrice  Int
+  subtotal   Int
+
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+}
+
+model StockMovement {
+  id           Int          @id @default(autoincrement())
+  ingredientId Int
+  type         MovementType
+  quantity     Decimal      @db.Decimal(10, 2)
+  orderId      Int?
+  shiftId      Int?
+  note         String?
+  createdById  Int
+  createdAt    DateTime     @default(now())
+
+  ingredient   Ingredient   @relation(fields: [ingredientId], references: [id])
+  order        Order?       @relation(fields: [orderId], references: [id])
+  shift        Shift?       @relation(fields: [shiftId], references: [id])
+  createdBy    User         @relation(fields: [createdById], references: [id])
+
+  @@index([ingredientId, createdAt])
+}
+
+model ShiftStockCount {
+  id            Int        @id @default(autoincrement())
+  shiftId       Int
+  ingredientId  Int
+  openingStock  Decimal    @db.Decimal(10, 2)
+  incomingStock Decimal    @db.Decimal(10, 2)
+  usedStock     Decimal    @db.Decimal(10, 2)
+  expectedStock Decimal    @db.Decimal(10, 2)
+  physicalStock Decimal    @db.Decimal(10, 2)
+  difference    Decimal    @db.Decimal(10, 2)
+
+  shift         Shift      @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  ingredient    Ingredient @relation(fields: [ingredientId], references: [id])
+
+  @@unique([shiftId, ingredientId])
+}
+
+model DailyRecap {
+  id                   Int      @id @default(autoincrement())
+  date                 DateTime @unique @db.Date
+  totalRevenue         Int
+  totalOrders          Int
+  revenueByChannel     Json
+  topMenu              Json
+  totalStockDifference Decimal  @db.Decimal(10, 2)
+  forecastSummary      Json?
+  generatedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model InferenceLog {
+  id              Int           @id @default(autoincrement())
+  type            InferenceType
+  sessionId       String?
+  userId          Int
+  requestPayload  Json
+  responsePayload Json
+  modelName       String
+  latencyMs       Int
+  status          String
+  errorMessage    String?
+  createdAt       DateTime      @default(now())
+
+  user            User          @relation(fields: [userId], references: [id])
+
+  @@index([type, createdAt])
+}

@@ -1,0 +1,44 @@
+export const ROLES = Object.freeze({
+  OWNER: 'OWNER',
+  EMPLOYEE: 'EMPLOYEE',
+});
+
+export const CHANNELS = Object.freeze({
+  STORE: 'STORE',
+  SHOPEE_FOOD: 'SHOPEE_FOOD',
+});
+
+export const MOVEMENT_TYPES = Object.freeze({
+  SALE: 'SALE',
+  INCOMING: 'INCOMING',
+  ADJUSTMENT: 'ADJUSTMENT',
+});
+
+export const MENU_CATEGORIES = Object.freeze([
+  'MINUMAN_REGULER',
+  'MINUMAN_JUMBO',
+  'MINUMAN_VARIAN',
+  'MINUMAN_VARIAN_JUMBO',
+  'JASUKE',
+  'SNACK_MAKANAN',
+  'LAIN_LAIN',
+]);
+
+export const PRICE_SOURCES = Object.freeze(['ASLI', 'ASUMSI']);
+export const RECIPE_SOURCES = Object.freeze(['ASUMSI_RESEP', 'KONFIRMASI_PIC']);
+export const DATA_SOURCES = Object.freeze(['ASLI', 'ASUMSI', 'SIMULASI']);
+
+export const STOCK_STATUS = Object.freeze({
+  AMAN: 'AMAN',
+  WASPADA: 'WASPADA',
+  KRITIS: 'KRITIS',
+});
+
+export const ERROR_CODES = Object.freeze({
+  VALIDATION_ERROR: 'VALIDATION_ERROR',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+  FORBIDDEN: 'FORBIDDEN',
+  NOT_FOUND: 'NOT_FOUND',
+  CONFLICT: 'CONFLICT',
+  INTERNAL_ERROR: 'INTERNAL_ERROR',
+});
