@@ -22,6 +22,13 @@ export default function validate(schema) {
         }
       } else if (part === 'body') {
         req.body = value;
+      } else if (part === 'query') {
+        Object.defineProperty(req, part, {
+          configurable: true,
+          enumerable: true,
+          writable: true,
+          value,
+        });
       } else {
         Object.keys(req[part]).forEach((key) => {
           delete req[part][key];
