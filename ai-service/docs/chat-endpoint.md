@@ -141,7 +141,7 @@ Hasil uji manual 2026-11-29 (Gemini asli, `gemini-2.5-flash`): `CEK_STOK` dijawa
 ## Belum dikerjakan
 
 - Jawaban RAG dengan sitasi untuk `sop_panduan` (T10, indeks vector store milik Alfian). Antarmuka: `retrieve(query: str, k: int) -> list[Source]`.
-- Guardrails lanjutan dan ≥10 skenario uji (T11).
+- Guardrails out-of-context: lihat `docs/guardrails.md` (T11).
 - Fallback Gemini → Ollama dan feature flag (T14).
 - Handler 422 berbentuk `{code: "VALIDATION_ERROR", detail}` dan validasi `X-Service-Token`, keduanya di `main.py` (Alfian).
 - Pembersihan teks: pada jawaban "tidak tersedia" yang berasal dari Gemini, `sources` masih berisi `DATABASE`.

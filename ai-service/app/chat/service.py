@@ -2,6 +2,7 @@ import time
 
 from app.chat import prompts
 from app.chat.schemas import ChatRequest, ChatResponse, ChatSource
+from app.guardrails import rules
 from app.intent import classifier
 
 _ENUM = {
@@ -27,8 +28,13 @@ def jawab(req: ChatRequest, provider) -> ChatResponse:
             latencyMs=int((time.perf_counter() - t0) * 1000),
         )
 
-    label = classifier.predict(req.message).label
-    if label == "di_luar_konteks":
+    alasan = rules.pra_cek(req.message)
+    if alasan:
+        return hasil(prompts.SAPAAN if alasan == "sapaan" else prompts.PENOLAKAN, refused=True)
+
+    pred = classifier.predict(req.message)
+    label = pred.label
+    if label == "di_luar_konteks" or rules.pasca_cek(label, pred.confidence):
         return hasil(prompts.PENOLAKAN, refused=True)
 
     intent = _ENUM[label]
