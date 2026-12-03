@@ -1,0 +1,147 @@
+# Endpoint `POST /chat` (W14)
+
+Asisten Toko berbasis Gemini. Pemilik: Ferdinand. Branch: `feat/chat-endpoint`.
+
+## Alur
+
+```
+Frontend → Express → AI Service (/chat)
+```
+
+Frontend hanya mengirim `message` dan `sessionId` ke Express. Express membaca database, menyusun `context` dan `history`, lalu memanggil `/chat`. AI Service tidak mengakses database.
+
+Di dalam `/chat`:
+
+1. Validasi input (Pydantic). Pesan kosong, lebih dari 1000 karakter, atau `history` lebih dari 6 → 422.
+2. Intent classifier (`app/intent`, TF-IDF + model linear) memberi label.
+3. Rute berdasarkan label:
+
+| Label classifier    | Intent di respons       | Perilaku                                                            |
+| ------------------- | ----------------------- | ------------------------------------------------------------------- |
+| `di_luar_konteks`   | `null`, `refused: true` | Penolakan sopan, **tanpa LLM**                                      |
+| `sop_panduan`       | `SOP_PANDUAN`           | `retrieve()` kosong → "tidak tahu", tanpa LLM (RAG menyusul di T10) |
+| `cek_stok`          | `CEK_STOK`              | Gemini dengan data `context.stock`                                  |
+| `omzet_penjualan`   | `OMZET_PENJUALAN`       | Gemini dengan `todayRevenue`, `todayOrders`, `topMenu`              |
+| `perkiraan_belanja` | `PERKIRAAN_BELANJA`     | Gemini dengan `context.forecast`                                    |
+
+Jika `context` tidak memuat data yang dibutuhkan intent, jawabannya "data tidak tersedia" dan LLM tidak dipanggil. Angka hanya boleh berasal dari `context`.
+
+## Request
+
+```json
+{
+  "message": "Stok daun teh tinggal berapa?",
+  "sessionId": "sess-abc-123",
+  "history": [{ "role": "user", "content": "Halo" }],
+  "context": {
+    "stock": [
+      {
+        "code": "BHN-01",
+        "name": "Daun Teh",
+        "unit": "gram",
+        "currentStock": 2000,
+        "minStock": 800,
+        "criticalStock": 350,
+        "status": "AMAN"
+      }
+    ],
+    "todayRevenue": 491000,
+    "todayOrders": 62,
+    "topMenu": [{ "name": "Teh Ori 3K", "totalQty": 59 }],
+    "forecast": {
+      "targetDate": "2026-11-15",
+      "warnings": [],
+      "predictions": []
+    }
+  }
+}
+```
+
+Semua field `context` opsional. `history` maksimal 6 giliran.
+
+## Response
+
+```json
+{
+  "sessionId": "sess-abc-123",
+  "answer": "Stok daun teh saat ini: 2000.0 gram.",
+  "intent": "CEK_STOK",
+  "refused": false,
+  "sources": [{ "type": "DATABASE", "title": "Data toko", "section": null }],
+  "provider": "GEMINI",
+  "latencyMs": 4683
+}
+```
+
+Error LLM (key salah, timeout, jawaban kosong) → HTTP 503:
+
+```json
+{
+  "code": "MODEL_UNAVAILABLE",
+  "detail": "Asisten sedang tidak tersedia, coba lagi nanti."
+}
+```
+
+## Perubahan terhadap kontrak (`backend/docs/openapi`)
+
+- Enum `Intent` jadi 4 nilai: `CEK_STOK`, `OMZET_PENJUALAN`, `PERKIRAAN_BELANJA`, `SOP_PANDUAN`. `MENU_TERLARIS` dihapus; menu terlaris dijawab lewat `OMZET_PENJUALAN` dari `context.topMenu`.
+- Field opsional baru `context.forecast`, berbentuk subset hasil `/forecast` (`targetDate`, `warnings`, `predictions`). Express meneruskan hasil forecast terbaru.
+- `provider` boleh `null` saat tidak ada LLM yang menjawab (penolakan, "data tidak tersedia", SOP tanpa dokumen).
+- `inferenceLogId` tidak diisi AI Service; Express yang membuatnya.
+
+## Konfigurasi (environment variable)
+
+| Variabel         | Keterangan                                                                |
+| ---------------- | ------------------------------------------------------------------------- |
+| `GEMINI_API_KEY` | Wajib. Jangan di-hardcode atau di-commit. Tanpa ini `/chat` menjawab 503. |
+| `GEMINI_MODEL`   | Opsional, default `gemini-2.5-flash`.                                     |
+
+Detail teknis: pemanggilan memakai `api_version="v1beta"` secara eksplisit. Tanpa itu, `HttpOptions(timeout=...)` mengembalikan ke `v1` dan `system_instruction` ditolak dengan error 400. Timeout 20 detik, `temperature` 0,2, `max_output_tokens` 600.
+
+## Struktur kode
+
+```
+app/llm/base.py       LLMError
+app/llm/gemini.py     GeminiProvider (client dibuat saat request pertama)
+app/chat/schemas.py   skema Pydantic request/response
+app/chat/prompts.py   prompt sistem, teks penolakan, penyusun data context
+app/chat/service.py   alur intent → rute → jawaban, stub retrieve()
+app/chat/router.py    APIRouter POST /chat, dependency get_provider
+tests/test_chat.py    tes endpoint dengan provider palsu
+```
+
+`main.py` belum ada (area Alfian). Router perlu didaftarkan di sana dengan `app.include_router(router)`.
+
+## Cara menguji
+
+Tes otomatis, tanpa API key:
+
+```bash
+cd ai-service
+/opt/homebrew/bin/python3.11 -m pytest -q
+```
+
+Uji manual dengan Gemini asli lewat Swagger (`/docs`): jalankan app sementara yang hanya mendaftarkan router chat, set `GEMINI_API_KEY` lewat `export`, buka `http://localhost:8000/docs`, lalu **POST /chat → Try it out**.
+
+| Skenario                              | Hasil yang diharapkan                      |
+| ------------------------------------- | ------------------------------------------ |
+| Stok/omzet dengan `context`           | Dijawab Gemini, angka sesuai `context`     |
+| Stok/omzet tanpa `context`            | "Data tidak tersedia", tanpa LLM           |
+| Pertanyaan di luar konteks            | `refused: true`, `provider: null`          |
+| Pertanyaan SOP                        | "Belum menemukan panduan SOP" (sampai T10) |
+| `message` kosong atau > 1000 karakter | 422                                        |
+| Tanpa `GEMINI_API_KEY`                | 503 `MODEL_UNAVAILABLE`                    |
+
+Hasil uji manual 2026-11-29 (Gemini asli, `gemini-2.5-flash`): `CEK_STOK` dijawab 2000 gram sesuai `context`, `latencyMs` sekitar 3,5–4,7 detik. Pertanyaan di luar konteks ditolak dalam beberapa milidetik. Tes otomatis: 21 lulus.
+
+## Dependency baru (`requirements-chat.txt`, file bersama)
+
+`fastapi==0.110.3`, `pydantic==2.12.5`, `google-genai==3.6.1`, `httpx==0.28.1`. Ukuran di runtime belum diukur terhadap batas RAM 512 MB. Alfian perlu me-review karena ikut memengaruhi `/forecast`.
+
+## Belum dikerjakan
+
+- Jawaban RAG dengan sitasi untuk `sop_panduan` (T10, indeks vector store milik Alfian). Antarmuka: `retrieve(query: str, k: int) -> list[Source]`.
+- Guardrails lanjutan dan ≥10 skenario uji (T11).
+- Fallback Gemini → Ollama dan feature flag (T14).
+- Handler 422 berbentuk `{code: "VALIDATION_ERROR", detail}` dan validasi `X-Service-Token`, keduanya di `main.py` (Alfian).
+- Pembersihan teks: pada jawaban "tidak tersedia" yang berasal dari Gemini, `sources` masih berisi `DATABASE`.
