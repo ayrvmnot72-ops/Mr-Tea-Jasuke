@@ -134,7 +134,8 @@ def test_history_diteruskan_ke_llm(client, llm):
     assert llm.calls[0][1] == history
 
 
-def test_sop_tanpa_dokumen_dijawab_tidak_tahu(client, llm):
+def test_sop_tanpa_dokumen_dijawab_tidak_tahu(client, llm, monkeypatch):
+    monkeypatch.setattr("app.chat.service.retrieve", lambda q, k=3: [])
     body = post(client, "Cara tutup shift gimana?").json()
     assert body["intent"] == "SOP_PANDUAN"
     assert "tidak" in body["answer"].lower()
