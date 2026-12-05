@@ -5,7 +5,7 @@ from app.chat.schemas import ChatRequest, ChatResponse, ChatSource
 from app.guardrails import rules
 from app.intent import classifier
 from app.rag import prompting as sop_prompting
-from app.rag.retriever_tfidf import retrieve
+from app.rag.retriever_faiss import retrieve
 
 _ENUM = {
     "cek_stok": "CEK_STOK",
