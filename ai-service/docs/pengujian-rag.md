@@ -49,5 +49,39 @@ Angka pada jawaban takaran diperiksa terhadap dokumen sumber: Q19 (6 liter), Q20
 - **Salah arah classifier (4 dari 26 = 15%).** Pertanyaan SOP yang menyinggung stok, perkiraan belanja, atau istilah "toleransi selisih" bisa masuk intent lain atau ditolak. Ini batas `intent_clf_v1`, bukan RAG. Opsi: tambah kalimat SOP bertema stok/belanja ke korpus intent (perlu Agnetha, dan soal uji ini jangan ikut dipakai melatih agar evaluasi tetap jujur), atau alihkan ke retrieval SOP bila intent berbasis data tidak punya data.
 - **Evaluasi pada soal yang sama dengan yang dipakai menyetel retriever** (normalisasi awalan, sinonim, k). Angka 26 dari 26 optimistis. Perlu soal uji baru yang belum pernah dilihat.
 - **Q27–Q29 ditolak dengan pesan "di luar konteks"**, bukan "tidak tahu SOP". Tidak ada jawaban karangan, tetapi pesannya kurang tepat untuk pertanyaan yang sebenarnya dalam konteks.
-- **Retriever TF-IDF bersifat sementara.** `index.py` milik Alfian dapat menggantikannya dengan satu perubahan import di `app/chat/service.py`, asalkan signature `retrieve(query, k) -> list[Source]` dan bentuk `Source` (`doc_id`, `title`, `section`, `text`, `score`) disepakati.
+- **Retriever TF-IDF kini hanya fallback.** Retriever utama adalah FAISS (bagian 6). Bila `app/rag/index.py` milik Alfian nanti dipakai, cukup ganti satu import di `app/chat/service.py`, asalkan signature `retrieve(query, k) -> list[Source]` dan bentuk `Source` (`doc_id`, `title`, `section`, `text`, `score`) tetap.
 - Jawaban SOP yang panjang (langkah bernomor) dikembalikan Gemini sebagai teks biasa; format tampilan diatur frontend.
+
+## 6. Retriever semantik FAISS (J22)
+
+Tanggal uji: 2026-12-05 · Embedding: `gemini-embedding-2` (768 dimensi) · Index: `app/rag/sop_index.faiss` (33 chunk, `IndexFlatIP`, vektor ter-normalisasi sehingga skor = cosine).
+
+**Cara kerja.** `scripts/build_rag_index.py` meng-embed tiap chunk (`title: <judul> - <bagian> | text: <isi>`) dan menulis index plus `sop_index.json` (model, dimensi, hash chunk). Saat startup index dimuat sekali. Query di-embed dengan awalan `task: search result | query: ...` (model ini tidak memakai `task_type`). Index hilang, basi (hash chunk berbeda), atau panggilan embedding gagal ⇒ jatuh ke TF-IDF. Setiap teks dibungkus `Content` sendiri karena `gemini-embedding-2` menggabungkan daftar string menjadi satu vektor (dites di `test_embed_satu_content_per_teks`).
+
+**Kalibrasi `MIN_SCORE` = 0,67.** Query di luar topik (cuaca, presiden, resep, `asdfgh`) memberi skor 0,55–0,62. Jawaban benar peringkat 1 memberi minimal 0,72 (median 0,79). Soal "tidak tahu" yang masih dalam topik (Q27–Q30) 0,65–0,74 tumpang tindih dengan yang relevan, jadi penentuannya tetap oleh Gemini (`TIDAK_TAHU`) dan guardrails.
+
+| Metrik (26 soal "dijawab") | TF-IDF | FAISS |
+|---|---|---|
+| hit@5 tingkat bagian | 26 | 25 |
+| hit@1 tingkat bagian | n/a | 23 |
+
+Perbandingan ini **tidak adil bagi FAISS**: TF-IDF disetel (awalan, sinonim, k) pada soal yang sama, FAISS tidak disetel sama sekali. Satu soal meleset: Q11 ("Kapan catatan wajib diisi saat tutup shift?"), bagian "Selisih dan toleransi" tidak masuk 5 teratas, sehingga dijawab "tidak tahu" (tidak mengarang).
+
+**Ujung ke ujung dengan Gemini asli (`POST /chat`, 30 soal):**
+
+| Kelompok | Hasil |
+|---|---|
+| Dijawab dengan sitasi | 20 soal langsung; Q23 benar 4 dari 5 kali |
+| Salah arah oleh classifier | Q03, Q15, Q16, Q12 (sama dengan sebelumnya, bukan urusan retriever) |
+| Retrieval meleset | Q11 |
+| Harus "tidak tahu" | Q27–Q29 ditolak guardrails, Q30 dijawab "tidak tahu". Tidak ada yang mengarang |
+
+Total ±21 dari 26 soal terjawab (sebelumnya 22 dengan TF-IDF yang disetel pada soal ini). Jadi angka J22 tidak lebih baik dari TF-IDF pada set ini; keuntungannya ada pada ketahanan terhadap parafrase dan tidak perlu tambalan manual, yang belum terukur karena belum ada soal baru.
+
+**Batasan baru.**
+- Q23 (takaran teh) kadang dijawab "tidak tahu" oleh Gemini walau retrieval benar (bagian "Tea", skor 0,837 di peringkat 1): 1 dari 5 percobaan. Variasi jawaban Gemini (suhu 0,2), bukan retrieval.
+- Memanggil `/chat` beruntun terlalu rapat membuat sebagian panggilan Gemini gagal sesaat (5 dari 30 pada percobaan pertama, semua berhasil saat diulang).
+- Tiap query SOP kini membawa satu panggilan embedding (latensi jalur SOP naik, 1,2–5,7 detik per jawaban, belum dipisah dari variasi Gemini). Bila gagal, jatuh ke TF-IDF.
+- Ubah isi `data/sop/` ⇒ jalankan ulang `scripts/build_rag_index.py` dan komit index. `test_index_terkomit_sesuai_chunk_saat_ini` gagal bila lupa.
+- Perlu soal uji baru yang tidak dipakai menyetel apa pun untuk membandingkan FAISS dan TF-IDF secara adil.
+
