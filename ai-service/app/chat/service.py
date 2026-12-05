@@ -4,6 +4,8 @@ from app.chat import prompts
 from app.chat.schemas import ChatRequest, ChatResponse, ChatSource
 from app.guardrails import rules
 from app.intent import classifier
+from app.rag import prompting as sop_prompting
+from app.rag.retriever_tfidf import retrieve
 
 _ENUM = {
     "cek_stok": "CEK_STOK",
@@ -11,11 +13,6 @@ _ENUM = {
     "perkiraan_belanja": "PERKIRAAN_BELANJA",
     "sop_panduan": "SOP_PANDUAN",
 }
-
-
-def retrieve(query: str, k: int = 3) -> list:
-    """Stub RAG (T10)."""
-    return []
 
 
 def jawab(req: ChatRequest, provider) -> ChatResponse:
@@ -39,9 +36,16 @@ def jawab(req: ChatRequest, provider) -> ChatResponse:
 
     intent = _ENUM[label]
     if intent == "SOP_PANDUAN":
-        if not retrieve(req.message):
+        sumber = retrieve(req.message, k=5)
+        if not sumber:
             return hasil(prompts.SOP_TIDAK_TAHU, intent)
-        raise NotImplementedError("RAG: T10")
+        history = [t.model_dump() for t in req.history]
+        mentah = provider.generate(sop_prompting.system_prompt(sumber), history, req.message)
+        if sop_prompting.tidak_tahu(mentah):
+            return hasil(prompts.SOP_TIDAK_TAHU, intent, prov=provider.name)
+        jawaban, dipakai = sop_prompting.rapikan(mentah, sumber)
+        sources = [ChatSource(type="SOP_DOCUMENT", title=s.title, section=s.section) for s in dipakai]
+        return hasil(jawaban, intent, sources=sources, prov=provider.name)
 
     data = prompts.data_untuk(intent, req.context)
     if data is None:

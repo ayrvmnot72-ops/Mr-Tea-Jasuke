@@ -19,7 +19,7 @@ Di dalam `/chat`:
 | Label classifier    | Intent di respons       | Perilaku                                                            |
 | ------------------- | ----------------------- | ------------------------------------------------------------------- |
 | `di_luar_konteks`   | `null`, `refused: true` | Penolakan sopan, **tanpa LLM**                                      |
-| `sop_panduan`       | `SOP_PANDUAN`           | `retrieve()` kosong → "tidak tahu", tanpa LLM (RAG menyusul di T10) |
+| `sop_panduan`       | `SOP_PANDUAN`           | RAG: `retrieve()` → Gemini dengan sitasi; kosong atau tidak ada jawaban → "tidak tahu" (lihat `docs/pengujian-rag.md`) |
 | `cek_stok`          | `CEK_STOK`              | Gemini dengan data `context.stock`                                  |
 | `omzet_penjualan`   | `OMZET_PENJUALAN`       | Gemini dengan `todayRevenue`, `todayOrders`, `topMenu`              |
 | `perkiraan_belanja` | `PERKIRAAN_BELANJA`     | Gemini dengan `context.forecast`                                    |
@@ -128,7 +128,7 @@ Uji manual dengan Gemini asli lewat Swagger (`/docs`): jalankan app sementara ya
 | Stok/omzet dengan `context`           | Dijawab Gemini, angka sesuai `context`     |
 | Stok/omzet tanpa `context`            | "Data tidak tersedia", tanpa LLM           |
 | Pertanyaan di luar konteks            | `refused: true`, `provider: null`          |
-| Pertanyaan SOP                        | "Belum menemukan panduan SOP" (sampai T10) |
+| Pertanyaan SOP                        | Dijawab dari SOP dengan baris `Sumber:`; di luar SOP → "tidak tahu" |
 | `message` kosong atau > 1000 karakter | 422                                        |
 | Tanpa `GEMINI_API_KEY`                | 503 `MODEL_UNAVAILABLE`                    |
 
@@ -140,7 +140,7 @@ Hasil uji manual 2026-11-29 (Gemini asli, `gemini-2.5-flash`): `CEK_STOK` dijawa
 
 ## Belum dikerjakan
 
-- Jawaban RAG dengan sitasi untuk `sop_panduan` (T10, indeks vector store milik Alfian). Antarmuka: `retrieve(query: str, k: int) -> list[Source]`.
+- Indeks retrieval final milik Alfian (T10). Sementara dipakai `app/rag/retriever_tfidf.py` dengan antarmuka `retrieve(query: str, k: int) -> list[Source]`.
 - Guardrails out-of-context: lihat `docs/guardrails.md` (T11).
 - Fallback Gemini → Ollama dan feature flag (T14).
 - Handler 422 berbentuk `{code: "VALIDATION_ERROR", detail}` dan validasi `X-Service-Token`, keduanya di `main.py` (Alfian).
