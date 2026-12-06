@@ -69,6 +69,7 @@ Semua field `context` opsional. `history` maksimal 6 giliran.
   "refused": false,
   "sources": [{ "type": "DATABASE", "title": "Data toko", "section": null }],
   "provider": "GEMINI",
+  "model": "gemini-2.5-flash",
   "latencyMs": 4683
 }
 ```
@@ -82,11 +83,24 @@ Error LLM (key salah, timeout, jawaban kosong) → HTTP 503:
 }
 ```
 
+Kesalahan tak terduga di dalam `/chat` (classifier, retriever, dll.) → HTTP 500, tanpa membocorkan detail internal:
+
+```json
+{
+  "code": "INTERNAL_ERROR",
+  "detail": "Terjadi kesalahan pada asisten, coba lagi nanti."
+}
+```
+
+Input tidak valid tetap 422 dengan format default FastAPI (`detail` berupa list); Express yang memetakannya ke pesan ramah.
+
 ## Perubahan terhadap kontrak (`backend/docs/openapi`)
 
 - Enum `Intent` jadi 4 nilai: `CEK_STOK`, `OMZET_PENJUALAN`, `PERKIRAAN_BELANJA`, `SOP_PANDUAN`. `MENU_TERLARIS` dihapus; menu terlaris dijawab lewat `OMZET_PENJUALAN` dari `context.topMenu`.
 - Field opsional baru `context.forecast`, berbentuk subset hasil `/forecast` (`targetDate`, `warnings`, `predictions`). Express meneruskan hasil forecast terbaru.
 - `provider` boleh `null` saat tidak ada LLM yang menjawab (penolakan, "data tidak tersedia", SOP tanpa dokumen).
+- Field opsional baru `model` (nama model yang menjawab, mis. `gemini-2.5-flash`), untuk `InferenceLog.modelName`. `null` saat `provider` juga `null`.
+- Error baru: 500 `INTERNAL_ERROR` untuk kesalahan tak terduga.
 - `inferenceLogId` tidak diisi AI Service; Express yang membuatnya.
 
 ## Konfigurasi (environment variable)
