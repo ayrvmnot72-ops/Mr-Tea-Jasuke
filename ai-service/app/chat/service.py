@@ -21,7 +21,7 @@ def jawab(req: ChatRequest, provider) -> ChatResponse:
     def hasil(answer, intent=None, refused=False, sources=(), prov=None):
         return ChatResponse(
             sessionId=req.sessionId, answer=answer, intent=intent, refused=refused,
-            sources=list(sources), provider=prov,
+            sources=list(sources), provider=prov, model=provider.model if prov else None,
             latencyMs=int((time.perf_counter() - t0) * 1000),
         )
 

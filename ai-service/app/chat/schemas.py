@@ -76,4 +76,5 @@ class ChatResponse(BaseModel):
     refused: bool = False
     sources: list[ChatSource] = []
     provider: Optional[Literal["GEMINI", "OLLAMA"]] = None
+    model: Optional[str] = None
     latencyMs: int
