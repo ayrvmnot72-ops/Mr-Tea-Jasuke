@@ -11,6 +11,10 @@ class GeminiProvider:
     def __init__(self):
         self._client = None
 
+    @property
+    def model(self) -> str:
+        return os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+
     def _get_client(self):
         if self._client is None:
             from google import genai
@@ -26,7 +30,7 @@ class GeminiProvider:
     def generate(self, system: str, history: list[dict], message: str) -> str:
         from google.genai import types
 
-        model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+        model = self.model
         client = self._get_client()
 
         turns = [*history, {"role": "user", "content": message}]

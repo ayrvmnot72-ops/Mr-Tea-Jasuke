@@ -20,6 +20,7 @@ def _soal(ekspektasi):
 
 class FakeLLM:
     name = "GEMINI"
+    model = "gemini-fake"
 
     def __init__(self, jawaban):
         self.jawaban = jawaban

@@ -8,6 +8,7 @@ from app.guardrails import rules
 
 class FakeLLM:
     name = "GEMINI"
+    model = "gemini-fake"
 
     def __init__(self):
         self.calls = 0
