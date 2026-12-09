@@ -52,6 +52,8 @@ export const ERROR_CODES = Object.freeze({
   CONFLICT: 'CONFLICT',
   SHIFT_NOT_OPEN: 'SHIFT_NOT_OPEN',
   SHIFT_ALREADY_CLOSED: 'SHIFT_ALREADY_CLOSED',
+  AI_UNAVAILABLE: 'AI_UNAVAILABLE',
+  FEATURE_DISABLED: 'FEATURE_DISABLED',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 });
 
@@ -61,3 +63,8 @@ export const SHIFT_STATUS = Object.freeze({
 });
 
 export const SHIFT_NUMBERS = Object.freeze([1, 2, 3]);
+
+export const INFERENCE_TYPES = Object.freeze({
+  FORECAST: 'FORECAST',
+  CHAT: 'CHAT',
+});

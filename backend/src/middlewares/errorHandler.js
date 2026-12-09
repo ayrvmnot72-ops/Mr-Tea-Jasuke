@@ -36,8 +36,7 @@ export default function errorHandler(err, _req, res, _next) {
       errors: null,
     });
   }
-
-  const isApiError = err instanceof ApiError;
+  const isApiError = err instanceof ApiError || Boolean(err?.statusCode);
   const statusCode = isApiError ? err.statusCode : 500;
   const message = isApiError ? err.message : 'Terjadi kesalahan internal pada server';
   const code = isApiError ? err.code : ERROR_CODES.INTERNAL_ERROR;
