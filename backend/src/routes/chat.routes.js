@@ -6,12 +6,13 @@ import {
   listChatHistorySchema,
 } from '../validators/chat.validator.js';
 import * as chatController from '../controllers/chat.controller.js';
+import { aiLimiter } from '../middlewares/rateLimiter.js';
 
 const router = Router();
 
 router.use(auth);
 
-router.post('/', validate(sendChatSchema), chatController.postChat);
+router.post('/', aiLimiter, validate(sendChatSchema), chatController.postChat);
 router.get('/history', validate(listChatHistorySchema), chatController.getChatHistory);
 
 export default router;

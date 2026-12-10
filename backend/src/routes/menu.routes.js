@@ -10,7 +10,7 @@ import {
   updateMenuItemSchema,
   menuIdParamSchema,
   replaceRecipeSchema,
-} from '../validators/master.validator.js';
+} from '../validators/menu.validator.js';
 
 const router = Router();
 

@@ -1,0 +1,7 @@
+ALTER TABLE "Order"
+ADD COLUMN "cancelledById" INTEGER,
+ADD COLUMN "cancelReason" TEXT;
+
+ALTER TABLE "Order"
+ADD CONSTRAINT "Order_cancelledById_fkey"
+FOREIGN KEY ("cancelledById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;

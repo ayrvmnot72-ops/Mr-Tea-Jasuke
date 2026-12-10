@@ -33,6 +33,8 @@ export const createIncomingStockSchema = {
 
 export const listStockMovementsSchema = {
   query: Joi.object({
+    page: Joi.number().integer().min(1).default(1),
+    limit: Joi.number().integer().min(1).max(100).default(20),
     ingredientId: Joi.number().integer().positive().optional().messages({
       'number.base': 'ingredientId harus berupa angka',
       'number.integer': 'ingredientId harus berupa bilangan bulat',
@@ -47,5 +49,14 @@ export const listStockMovementsSchema = {
       .messages({
         'any.only': `type harus salah satu dari: ${Object.values(MOVEMENT_TYPES).join(', ')}`,
       }),
+  }),
+};
+
+export const dailyStockSchema = {
+  query: Joi.object({
+    date: Joi.string()
+      .pattern(/^\d{4}-\d{2}-\d{2}$/)
+      .optional()
+      .messages({ 'string.pattern.base': 'Format date harus YYYY-MM-DD' }),
   }),
 };

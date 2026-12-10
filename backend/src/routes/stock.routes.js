@@ -7,6 +7,7 @@ import { ROLES } from '../utils/constants.js';
 import {
   createIncomingStockSchema,
   listStockMovementsSchema,
+  dailyStockSchema,
 } from '../validators/stock.validator.js';
 
 const router = Router();
@@ -22,5 +23,5 @@ router.get(
   validate(listStockMovementsSchema),
   stockController.getStockMovements
 );
-
+router.get('/daily', validate(dailyStockSchema), stockController.getDailyStock);
 export default router;

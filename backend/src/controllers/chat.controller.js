@@ -5,6 +5,7 @@ export async function postChat(req, res, next) {
   try {
     const result = await chatService.sendChatMessage({
       userId: req.user.id,
+      role: req.user.role,
       message: req.body.message,
       sessionId: req.body.sessionId,
     });
