@@ -6,3 +6,6 @@
 /frontend/tasks/
 /frontend/.qa/
 /frontend/.slim/
+
+# Panduan tes manual lokal, tidak dibagikan ke repo tim.
+/PANDUAN_TES_MANUAL.md
