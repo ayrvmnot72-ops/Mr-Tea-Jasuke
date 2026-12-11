@@ -8,7 +8,7 @@ import {
   createIngredientSchema,
   updateIngredientSchema,
   ingredientIdParamSchema,
-} from '../validators/master.validator.js';
+} from '../validators/ingredient.validator.js';
 
 const router = Router();
 

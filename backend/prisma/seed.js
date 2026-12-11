@@ -65,6 +65,9 @@ function formatCode(prefix, number) {
 }
 
 async function main() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Seed akun demo dinonaktifkan di production. Buat akun production secara manual.');
+  }
   console.log('Mulai seeding database Mr. Tea & Jasuke...');
 
   // 1. Seed 2 Akun Demo (OWNER & EMPLOYEE)

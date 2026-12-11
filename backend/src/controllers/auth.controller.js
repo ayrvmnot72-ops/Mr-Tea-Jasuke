@@ -24,3 +24,12 @@ export async function getMe(req, res, next) {
     return next(err);
   }
 }
+
+export async function changePassword(req, res, next) {
+  try {
+    await authService.changePassword({ userId: req.user.id, ...req.body });
+    return sendSuccess(res, { message: 'Password berhasil diubah', data: null });
+  } catch (err) {
+    return next(err);
+  }
+}

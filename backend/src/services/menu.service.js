@@ -1,14 +1,11 @@
-import prisma from '../config/prisma.js';
 import ApiError from '../utils/ApiError.js';
 import { formatIngredient } from './ingredient.service.js';
+import * as menuRepository from '../repositories/menu.repository.js';
+import * as ingredientRepository from '../repositories/ingredient.repository.js';
+import { randomInt } from 'node:crypto';
 
 async function generateNextMenuCode() {
-  const latest = await prisma.menuItem.findFirst({
-    orderBy: { id: 'desc' },
-    select: { id: true },
-  });
-  const nextNum = (latest?.id ?? 0) + 1;
-  return `MNU-${String(nextNum).padStart(2, '0')}`;
+  return `MNU-${String(randomInt(100000, 1000000))}`;
 }
 
 function formatRecipeItem(recipe) {
@@ -35,69 +32,53 @@ export async function listMenuItems({ includeInactive = false, category, search 
       : {}),
   };
 
-  return prisma.menuItem.findMany({
-    where,
-    orderBy: { id: 'asc' },
-  });
+  return menuRepository.findAll(where);
 }
 
 export async function createMenuItem(payload) {
   const code = payload.code || (await generateNextMenuCode());
 
-  return prisma.menuItem.create({
-    data: {
-      code,
-      name: payload.name,
-      category: payload.category,
-      price: payload.price,
-      priceSource: payload.priceSource,
-      recipeSource: payload.recipeSource,
-      isActive: true,
-    },
+  return menuRepository.create({
+    code,
+    name: payload.name,
+    category: payload.category,
+    price: payload.price,
+    priceSource: payload.priceSource,
+    recipeSource: payload.recipeSource,
+    isActive: true,
   });
 }
 
 export async function updateMenuItem(id, payload) {
-  const existing = await prisma.menuItem.findUnique({ where: { id } });
+  const existing = await menuRepository.findById(id);
   if (!existing) {
     throw ApiError.notFound('Menu tidak ditemukan');
   }
 
-  return prisma.menuItem.update({
-    where: { id },
-    data: payload,
-  });
+  return menuRepository.updateById(id, payload);
 }
 
 export async function deactivateMenuItem(id) {
-  const existing = await prisma.menuItem.findUnique({ where: { id } });
+  const existing = await menuRepository.findById(id);
   if (!existing) {
     throw ApiError.notFound('Menu tidak ditemukan');
   }
 
-  return prisma.menuItem.update({
-    where: { id },
-    data: { isActive: false },
-  });
+  return menuRepository.updateById(id, { isActive: false });
 }
 
 export async function getMenuRecipes(menuItemId) {
-  const menu = await prisma.menuItem.findUnique({ where: { id: menuItemId } });
+  const menu = await menuRepository.findById(menuItemId);
   if (!menu) {
     throw ApiError.notFound('Menu tidak ditemukan');
   }
 
-  const recipes = await prisma.recipe.findMany({
-    where: { menuItemId },
-    include: { ingredient: true },
-    orderBy: { id: 'asc' },
-  });
-
+  const recipes = await menuRepository.findRecipesByMenuId(menuItemId);
   return recipes.map(formatRecipeItem);
 }
 
 export async function replaceMenuRecipes(menuItemId, recipesInput) {
-  const menu = await prisma.menuItem.findUnique({ where: { id: menuItemId } });
+  const menu = await menuRepository.findById(menuItemId);
   if (!menu) {
     throw ApiError.notFound('Menu tidak ditemukan');
   }
@@ -115,10 +96,7 @@ export async function replaceMenuRecipes(menuItemId, recipesInput) {
 
   // Pastikan semua ingredientId valid dan aktif
   if (uniqueIds.length > 0) {
-    const validIngredients = await prisma.ingredient.findMany({
-      where: { id: { in: uniqueIds }, isActive: true },
-      select: { id: true },
-    });
+    const validIngredients = await ingredientRepository.findActiveByIds(uniqueIds);
 
     if (validIngredients.length !== uniqueIds.length) {
       throw ApiError.badRequest('Validasi input gagal', [
@@ -130,25 +108,6 @@ export async function replaceMenuRecipes(menuItemId, recipesInput) {
     }
   }
 
-  const updatedRecipes = await prisma.$transaction(async (tx) => {
-    await tx.recipe.deleteMany({ where: { menuItemId } });
-
-    if (recipesInput.length > 0) {
-      await tx.recipe.createMany({
-        data: recipesInput.map((item) => ({
-          menuItemId,
-          ingredientId: item.ingredientId,
-          quantity: item.quantity,
-        })),
-      });
-    }
-
-    return tx.recipe.findMany({
-      where: { menuItemId },
-      include: { ingredient: true },
-      orderBy: { id: 'asc' },
-    });
-  });
-
+  const updatedRecipes = await menuRepository.replaceRecipes(menuItemId, recipesInput);
   return updatedRecipes.map(formatRecipeItem);
 }
