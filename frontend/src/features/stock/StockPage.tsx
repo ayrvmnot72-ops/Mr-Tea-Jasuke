@@ -15,6 +15,7 @@ import { urutkanMenurutStatus } from "@/lib/calc"
 import { flags } from "@/lib/flags"
 import { angka, bertanda, jam, tanggalRingkas } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { useSession } from "@/features/auth/session"
 import type { Bahan, MutasiStok } from "@/types/domain"
 
 type Filter = "semua" | "hampir_habis" | "habis" | "aman"
@@ -22,7 +23,9 @@ type Filter = "semua" | "hampir_habis" | "habis" | "aman"
 export default function StockPage() {
   const { data, isLoading, error, refetch } = useIngredients()
   const risk = useRisk()
+  const { pengguna } = useSession()
   const [params, setParams] = useSearchParams()
+
   const filter = (params.get("filter") as Filter) || "semua"
   const [cari, setCari] = useState("")
   const [pilih, setPilih] = useState<Bahan | null>(null)
@@ -116,7 +119,7 @@ export default function StockPage() {
       {flags.riskModel && risk.isError && <p className="mt-3 text-sm text-muted-foreground">Perkiraan risiko habis sedang tidak tersedia. Daftar stok di atas tetap akurat.</p>}
 
       <Sheet open={!!pilih} onOpenChange={(o) => !o && setPilih(null)}>
-        <SheetContent className="w-full sm:max-w-md">{pilih && <DetailBahan bahan={pilih} />}</SheetContent>
+        <SheetContent className="w-full sm:max-w-md">{pilih && <DetailBahan bahan={pilih} isPemilik={pengguna?.peran === "pemilik"} />}</SheetContent>
       </Sheet>
     </>
   )
@@ -128,8 +131,8 @@ const JENIS: Record<MutasiStok["jenis"], { label: string; icon: React.ElementTyp
   penyesuaian: { label: "Penyesuaian tutup shift", icon: Scale, warna: "text-info bg-info-muda" },
 }
 
-function DetailBahan({ bahan }: { bahan: Bahan }) {
-  const { data, isLoading, error, refetch } = useMovements({ bahanId: bahan.id })
+function DetailBahan({ bahan, isPemilik }: { bahan: Bahan; isPemilik: boolean }) {
+  const { data, isLoading, error, refetch } = useMovements({ bahanId: bahan.id }, isPemilik)
   const perHari = useMemo(() => {
     const m = new Map<string, MutasiStok[]>()
     for (const x of data ?? []) {
@@ -151,7 +154,11 @@ function DetailBahan({ bahan }: { bahan: Bahan }) {
           Riwayat tujuh hari terakhir
           <HelpTooltip istilah="Penyesuaian">{ISTILAH.selisih} Penyesuaian dicatat saat tutup shift agar stok sama dengan hasil hitung.</HelpTooltip>
         </p>
-        {error ? (
+        {!isPemilik ? (
+          <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
+            Riwayat perubahan stok hanya bisa dilihat oleh pemilik. Anda tetap bisa melihat stok saat ini dan stok minimum.
+          </p>
+        ) : error ? (
           <ErrorState error={error} onRetry={() => refetch()} />
         ) : isLoading ? (
           <div className="grid gap-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-11" />)}</div>

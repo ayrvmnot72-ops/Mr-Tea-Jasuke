@@ -88,23 +88,29 @@ export function useLowStock() {
   })
 }
 
-export function useMovements(f: { bahanId?: string | null; tanggal?: string; jenis?: "SALE" | "INCOMING" | "ADJUSTMENT" } = {}) {
+export function useMovements(f: { bahanId?: string | null; tanggal?: string; jenis?: "SALE" | "INCOMING" | "ADJUSTMENT" } = {}, enabledOverride = true) {
   return useQuery({
     queryKey: qk.movements({ ...f, bahanId: f.bahanId ?? undefined }),
     queryFn: () =>
       http
-        .get<StockMovementDto[]>("/stock/movements", {
+        .get<{ items: StockMovementDto[] }>("/stock/movements", {
           params: { ingredientId: f.bahanId ? parseNumericId(f.bahanId) : undefined, date: f.tanggal, type: f.jenis },
         })
-        .then((r) => r.data.map((m) => mapMutasi(m))),
-    enabled: f.bahanId === undefined ? true : !!f.bahanId,
+        .then((r) => r.data.items.map((m) => mapMutasi(m))),
+    enabled: (f.bahanId === undefined ? true : !!f.bahanId) && enabledOverride,
   })
 }
 
 export function useStockDaily(tanggal: string | undefined) {
   return useQuery({
     queryKey: qk.stockDaily(tanggal ?? ""),
-    queryFn: () => http.get("/stock/daily", { params: { date: tanggal } }).then((r) => r.data),
+    queryFn: () =>
+      http
+        .get<{ date: string; shiftsCount: number; items: { ingredientId: number; code: string; name: string; unit: string; openingStock: number; incomingStock: number; usedStock: number; expectedStock: number; physicalStock: number; difference: number }[] }>(
+          "/stock/daily",
+          { params: { date: tanggal } },
+        )
+        .then((r) => r.data),
     enabled: !!tanggal,
   })
 }

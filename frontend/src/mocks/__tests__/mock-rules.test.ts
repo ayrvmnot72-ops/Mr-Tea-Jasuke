@@ -69,6 +69,36 @@ describe("aturan mock meniru backend OpenAPI", () => {
     expect((e.body as { code: string }).code).toBe("STOCK_INSUFFICIENT")
   })
 
+  it("mutasi stok memakai bentuk paginasi { items, pagination }", () => {
+    const res = run(req("GET", "/stock/movements")) as { items: unknown[]; pagination: { total: number } }
+    expect(Array.isArray(res.items)).toBe(true)
+    expect(res.pagination.total).toBe(res.items.length)
+  })
+
+  it("stok harian memakai bentuk { date, shiftsCount, items }", () => {
+    const res = run(req("GET", "/stock/daily")) as { date: string; shiftsCount: number; items: { expectedStock: number; physicalStock: number }[] }
+    expect(res.date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(Array.isArray(res.items)).toBe(true)
+    expect(typeof res.items[0].expectedStock).toBe("number")
+  })
+
+  it("pembatalan pesanan mewajibkan alasan dan mengembalikan stok", () => {
+    const db = getDb()
+    const stokTeh = () => db.ingredients.find((b) => b.id === 1)!.currentStock
+    const antes = stokTeh()
+    // token default mock.2 = karyawan pembuat pesanan, jadi boleh membatalkan pesanannya sendiri
+    const dibuat = run(req("POST", "/orders", { channel: "STORE", paymentMethod: "CASH", items: [{ menuItemId: 1, quantity: 2 }] })) as { order: { id: number } }
+    expect(antes - stokTeh()).toBe(16)
+
+    const tanpaAlasan = gagal(() => run(req("POST", `/orders/${dibuat.order.id}/cancel`, { reason: "  " })))
+    expect((tanpaAlasan.body as { code: string }).code).toBe("VALIDATION_ERROR")
+
+    const res = run(req("POST", `/orders/${dibuat.order.id}/cancel`, { reason: "salah input menu" })) as { id: number; status: string }
+    expect(res.status).toBe("CANCELLED")
+    expect(stokTeh()).toBe(antes)
+    expect(db.orders.find((o) => o.id === dibuat.order.id)!.cancelReason).toBe("salah input menu")
+  })
+
   it("tutup shift mewajibkan stok fisik setiap bahan", () => {
     const db = getDb()
     const s = db.shifts.find((x) => x.status === "OPEN")!

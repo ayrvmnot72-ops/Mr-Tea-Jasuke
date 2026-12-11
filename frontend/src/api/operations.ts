@@ -218,6 +218,28 @@ export function useCreateOrder() {
   })
 }
 
+export interface CancelOrderArgs {
+  pesananId: string
+  /** Backend mewajibkan alasan 1..500 karakter dan menyimpannya sebagai audit. */
+  alasan: string
+}
+
+/** POST /orders/:id/cancel (OWNER, atau karyawan pembuat pesanan). Hanya saat shift pesanan masih OPEN. */
+export function useCancelOrder() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ pesananId, alasan }: CancelOrderArgs) =>
+      http
+        .post<OrderDto>(`/orders/${parseNumericId(pesananId)}/cancel`, { reason: alasan })
+        .then((r) => mapPesanan(r.data)),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.ordersAll })
+      invalidasiSetelahMutasiStok(qc)
+      qc.invalidateQueries({ queryKey: ["stock", "daily"] })
+    },
+  })
+}
+
 export function useStockIn() {
   const qc = useQueryClient()
   return useMutation({

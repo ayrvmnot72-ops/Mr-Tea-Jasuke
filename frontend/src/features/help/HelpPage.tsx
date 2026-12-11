@@ -27,7 +27,7 @@ const PANDUAN = [
 ]
 
 const FAQ = [
-  { t: "Saya salah memasukkan pesanan. Bagaimana memperbaikinya?", j: "Pesanan yang sudah disimpan belum bisa dibatalkan dari aplikasi. Tulis kejadiannya di catatan shift saat tutup shift agar pemilik bisa menyesuaikan." },
+  { t: "Saya salah memasukkan pesanan. Bagaimana memperbaikinya?", j: "Buka Riwayat pesanan lalu ketuk pesanan tersebut, tekan Batalkan Pesanan, dan isi alasannya. Pembatalan hanya bisa dilakukan selama shift pesanan masih aktif (oleh pembuat pesanan atau pemilik)." },
   { t: "Kenapa menu tampil redup dengan tulisan Bahan kurang?", j: "Stok salah satu bahan di takaran menu tidak cukup untuk satu porsi. Catat barang masuk bila bahan sudah dibeli." },
   { t: "Kenapa ada tulisan server sedang dinyalakan?", j: "Server gratis tertidur bila lama tidak dipakai. Tunggu hingga satu menit, data tidak hilang." },
   { t: "Apakah keluar dari aplikasi menutup shift?", j: "Tidak. Shift tetap berjalan sampai ditutup lewat halaman Tutup Shift." },

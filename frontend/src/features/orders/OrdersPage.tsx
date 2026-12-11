@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react"
 import { CheckCircle2, ClipboardList, XCircle } from "lucide-react"
 import { Link, useSearchParams } from "react-router"
+import { toast } from "sonner"
 import { useMenus } from "@/api/catalog"
-import { useActiveShift, useOrders } from "@/api/operations"
+import { useActiveShift, useCancelOrder, useOrders } from "@/api/operations"
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/feedback/states"
 import { KanalBadge } from "@/components/shared/badges"
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog"
 import { MenuPhoto } from "@/components/shared/MenuPhoto"
 import { PageHeader } from "@/components/shared/PageHeader"
 import { ResponsiveTable } from "@/components/shared/ResponsiveTable"
@@ -12,12 +14,14 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { Textarea } from "@/components/ui/textarea"
 import { useSession } from "@/features/auth/session"
+import { toApiError } from "@/lib/api-error"
 import { isoTanggal, jam, metodePembayaranLabel, namaShiftLabel, rupiah, tanggalPanjang } from "@/lib/format"
 import type { Pesanan } from "@/types/domain"
 
 export default function OrdersPage() {
-  const { isPemilik } = useSession()
+  const { pengguna, isPemilik } = useSession()
   const { data: shift } = useActiveShift()
   const [params, setParams] = useSearchParams()
   const tanggal = params.get("tanggal") ?? isoTanggal(new Date())
@@ -25,6 +29,9 @@ export default function OrdersPage() {
   const { data: menuData } = useMenus()
   const menus = menuData?.menus
   const [detail, setDetail] = useState<Pesanan | null>(null)
+  const [batal, setBatal] = useState<Pesanan | null>(null)
+  const [alasan, setAlasan] = useState("")
+  const cancel = useCancelOrder()
   const menuById = useMemo(() => new Map((menus ?? []).map((m) => [m.id, m])), [menus])
 
   const filter = isPemilik ? { tanggal, page } : { shiftId: shift?.id, page }
@@ -141,11 +148,67 @@ export default function OrdersPage() {
                   <span className="font-semibold">Total</span>
                   <span className="num text-2xl font-extrabold">{rupiah(detail.total)}</span>
                 </div>
+                {(isPemilik || detail.dibuatOleh.id === pengguna?.id) && shift && detail.shiftId === shift.id && detail.status === "COMPLETED" && (
+                  <div className="border-t pt-4">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full text-bahaya hover:text-bahaya"
+                      onClick={() => {
+                        setBatal(detail)
+                        setAlasan("")
+                        setDetail(null)
+                      }}
+                    >
+                      <XCircle className="size-4" />
+                      Batalkan Pesanan
+                    </Button>
+                  </div>
+                )}
               </div>
             </>
           )}
         </SheetContent>
       </Sheet>
+      <ConfirmDialog
+        open={!!batal}
+        onOpenChange={(o) => !o && setBatal(null)}
+        title="Batalkan pesanan ini?"
+        description={`Stok bahan dikembalikan seperti sebelum pesanan. Nomor ${batal?.nomor ?? ""}. Alasan wajib diisi dan tercatat sebagai audit.`}
+        confirmLabel="Batalkan Pesanan"
+        destructive
+        pending={cancel.isPending}
+        onConfirm={() => {
+          if (!batal || !alasan.trim()) {
+            toast.error("Alasan pembatalan wajib diisi.")
+            return
+          }
+          const t = toast.loading("Membatalkan pesanan...")
+          cancel.mutate(
+            { pesananId: batal.id, alasan: alasan.trim() },
+            {
+              onSuccess: (p) => {
+                toast.success("Pesanan dibatalkan", { id: t, description: `${p.nomor} dibatalkan dan stok bahan dipulihkan.` })
+                setBatal(null)
+              },
+              onError: (e) => {
+                toast.error("Pesanan belum dibatalkan", { id: t, description: toApiError(e).message, duration: Infinity })
+              },
+            },
+          )
+        }}
+      >
+        <div className="grid gap-2 px-4">
+          <Label htmlFor="alasan">Alasan pembatalan</Label>
+          <Textarea
+            id="alasan"
+            value={alasan}
+            onChange={(e) => setAlasan(e.target.value)}
+            maxLength={500}
+            placeholder="Contoh: salah pilih menu, pembeli membatalkan pesanan."
+          />
+        </div>
+      </ConfirmDialog>
     </>
   )
 }

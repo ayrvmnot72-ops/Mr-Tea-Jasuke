@@ -340,7 +340,7 @@ route("GET", "/stock/movements", (req, db) => {
   const ingredientId = req.query.get("ingredientId")
   const date = req.query.get("date")
   const type = req.query.get("type")
-  return db.movements
+  const rows = db.movements
     .filter((m) => {
       if (ingredientId && m.ingredientId !== Number(ingredientId)) return false
       if (date && m.createdAt.slice(0, 10) !== date) return false
@@ -349,6 +349,7 @@ route("GET", "/stock/movements", (req, db) => {
     })
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
     .map((m) => ({ ...m }))
+  return { items: rows, pagination: { page: 1, limit: rows.length, total: rows.length } }
 })
 
 route("GET", "/stock/daily", (req, db) => {
@@ -358,18 +359,19 @@ route("GET", "/stock/daily", (req, db) => {
   const shiftsHari = db.shifts.filter((s) => s.date === date).sort((a, b) => a.shiftNumber - b.shiftNumber)
   const awalHari = new Map<number, number>()
   for (const s of shiftsHari) for (const c of s.stockCounts) if (!awalHari.has(c.ingredientId)) awalHari.set(c.ingredientId, c.openingStock)
-  return db.ingredients.map((b) => {
+  const items = db.ingredients.map((b) => {
     const gerak = db.movements.filter((m) => m.shiftId != null && ids.has(m.shiftId) && m.ingredientId === b.id)
     const incoming = bulat(gerak.filter((m) => m.type === "INCOMING").reduce((a, m) => a + m.quantity, 0))
     const used = bulat(gerak.filter((m) => m.type === "SALE").reduce((a, m) => a + Math.abs(m.quantity), 0))
     const opening = awalHari.get(b.id) ?? b.currentStock
-    const closingSystem = bulat(opening + incoming - used)
+    const expected = bulat(opening + incoming - used)
     return {
-      date, ingredientId: b.id, ingredientName: b.name, unit: b.unit,
+      ingredientId: b.id, code: b.code, name: b.name, unit: b.unit,
       openingStock: opening, incomingStock: incoming, usedStock: used,
-      closingStockSystem: closingSystem, closingStockPhysical: null, difference: null, status: b.status,
+      expectedStock: expected, physicalStock: b.currentStock, difference: 0,
     }
   })
+  return { date, shiftsCount: shiftsHari.length, items }
 })
 
 route("GET", "/stock/risk", (req, db) => {
@@ -570,12 +572,15 @@ route("GET", "/orders/:id", (req, db) => {
   return orderDto(o)
 })
 route("POST", "/orders/:id/cancel", (req, db) => {
-  pemilik(req, db)
+  const u = user(req, db)
   const o = db.orders.find((x) => x.id === intId(req.params.id))
   if (!o) throw new MockHttpError(404, "NOT_FOUND", "Pesanan tidak ditemukan.")
-  if (o.status === "CANCELLED") throw new MockHttpError(409, "VALIDATION_ERROR", "Pesanan sudah dibatalkan.")
+  if (o.status === "CANCELLED") throw new MockHttpError(409, "CONFLICT", "Pesanan sudah dibatalkan.")
   const shift = db.shifts.find((s) => s.id === o.shiftId)
-  if (shift && shift.status === "CLOSED") throw new MockHttpError(409, "VALIDATION_ERROR", "Shift pesanan sudah ditutup.")
+  if (shift && shift.status === "CLOSED") throw new MockHttpError(409, "CONFLICT", "Shift pesanan sudah ditutup.")
+  if (u.role !== "OWNER" && u.id !== o.createdById) throw new MockHttpError(403, "FORBIDDEN", "Hanya pemilik atau pembuat pesanan yang dapat membatalkan pesanan.")
+  const reason = String(req.body?.reason ?? "").trim()
+  if (!reason || reason.length < 1 || reason.length > 500) validasi([{ field: "reason", message: "Alasan wajib diisi dan maksimal 500 karakter." }])
   const now = new Date().toISOString()
   const saleMovements = db.movements.filter((m) => m.orderId === o.id && m.type === "SALE")
   for (const m of saleMovements) {
@@ -588,11 +593,13 @@ route("POST", "/orders/:id/cancel", (req, db) => {
     if (sc) sc.usedStock = bulat(sc.usedStock - qty)
     db.movements.push({
       id: nextSeq(db, "movements"), ingredientId: b.id, ingredientName: b.name, type: "ADJUSTMENT", quantity: qty,
-      orderId: o.id, shiftId: o.shiftId, note: `Batal pesanan ${o.id}`, createdById: db.users.find((u) => u.role === "OWNER")!.id, createdAt: now,
+      orderId: o.id, shiftId: o.shiftId, note: `Batal pesanan ${o.id}`, createdById: u.id, createdAt: now,
     })
   }
   o.status = "CANCELLED"
   o.cancelledAt = now
+  o.cancelledById = u.id
+  o.cancelReason = reason
   if (shift) { refreshStockCounts(db, shift); shift.totalRevenue = hitungOmzetShift(db, shift).omzet; shift.totalOrders = hitungOmzetShift(db, shift).jumlah }
   return orderDto(o)
 })

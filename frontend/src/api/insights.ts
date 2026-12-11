@@ -43,11 +43,11 @@ export function useForecastHistory(bahanId: string | null) {
   return useQuery({
     queryKey: [...qk.forecastHistory(14), bahanId ?? ""] as const,
     queryFn: async (): Promise<RiwayatPemakaian[]> => {
-      const res = await http.get<StockMovementDto[]>("/stock/movements", {
+      const res = await http.get<{ items: StockMovementDto[] }>("/stock/movements", {
         params: { ingredientId: parseNumericId(bahanId ?? "0"), type: "SALE" },
       })
       const perHari = new Map<string, number>()
-      for (const m of res.data) {
+      for (const m of res.data.items) {
         const hari = m.createdAt.slice(0, 10)
         perHari.set(hari, (perHari.get(hari) ?? 0) + Math.abs(m.quantity))
       }

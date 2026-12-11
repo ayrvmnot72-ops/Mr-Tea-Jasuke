@@ -44,7 +44,8 @@ export interface DbOrderItem { id: number; menuItemId: number; menuName: string;
 export interface DbOrder {
   id: number; shiftId: number; createdById: number; createdByName: string; channel: Channel
   paymentMethod: PaymentMethod; status: "COMPLETED" | "CANCELLED"; totalAmount: number
-  cancelledAt: string | null; createdAt: string; items: DbOrderItem[]
+  cancelledAt: string | null; cancelledById?: number | null; cancelReason?: string | null
+  createdAt: string; items: DbOrderItem[]
 }
 export interface DbMovement {
   id: number; ingredientId: number; ingredientName: string; type: MovementType; quantity: number
