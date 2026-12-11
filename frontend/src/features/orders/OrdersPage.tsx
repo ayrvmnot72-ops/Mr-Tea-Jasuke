@@ -1,9 +1,11 @@
-import { useState } from "react"
-import { ClipboardList } from "lucide-react"
+import { useMemo, useState } from "react"
+import { CheckCircle2, ClipboardList, XCircle } from "lucide-react"
 import { Link, useSearchParams } from "react-router"
+import { useMenus } from "@/api/catalog"
 import { useActiveShift, useOrders } from "@/api/operations"
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/feedback/states"
 import { KanalBadge } from "@/components/shared/badges"
+import { MenuPhoto } from "@/components/shared/MenuPhoto"
 import { PageHeader } from "@/components/shared/PageHeader"
 import { ResponsiveTable } from "@/components/shared/ResponsiveTable"
 import { Button } from "@/components/ui/button"
@@ -11,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { useSession } from "@/features/auth/session"
-import { isoTanggal, jam, kanalLabel, namaShiftLabel, rupiah, tanggalPanjang } from "@/lib/format"
+import { isoTanggal, jam, metodePembayaranLabel, namaShiftLabel, rupiah, tanggalPanjang } from "@/lib/format"
 import type { Pesanan } from "@/types/domain"
 
 export default function OrdersPage() {
@@ -20,7 +22,10 @@ export default function OrdersPage() {
   const [params, setParams] = useSearchParams()
   const tanggal = params.get("tanggal") ?? isoTanggal(new Date())
   const page = Number(params.get("page") ?? 1)
+  const { data: menuData } = useMenus()
+  const menus = menuData?.menus
   const [detail, setDetail] = useState<Pesanan | null>(null)
+  const menuById = useMemo(() => new Map((menus ?? []).map((m) => [m.id, m])), [menus])
 
   const filter = isPemilik ? { tanggal, page } : { shiftId: shift?.id, page }
   const { data, isLoading, error, refetch, isFetching } = useOrders(filter, isPemilik || !!shift)
@@ -76,7 +81,7 @@ export default function OrdersPage() {
               {isPemilik ? "Pilih tanggal lain untuk melihat riwayat." : "Pesanan yang disimpan di PoS akan langsung muncul di sini."}
             </EmptyState>
           ) : (
-            <div className={isFetching ? "opacity-70 transition-opacity" : undefined}>
+            <div aria-busy={isFetching}>
               <ResponsiveTable
                 caption="Daftar pesanan"
                 rows={data.items}
@@ -86,7 +91,9 @@ export default function OrdersPage() {
                   { key: "nomor", header: "Nomor", mobile: "title", cell: (r) => <span className="num font-semibold">{r.nomor}</span> },
                   { key: "jam", header: "Jam", cell: (r) => <span className="num">{jam(r.dibuatPada)}</span> },
                   { key: "kanal", header: "Kanal", cell: (r) => <KanalBadge kanal={r.kanal} /> },
-                  { key: "item", header: "Item", cell: (r) => <span className="line-clamp-2 text-left text-foreground/80">{r.items.map((i) => `${i.jumlah}x ${i.namaMenu}`).join(", ")}</span>, className: "max-w-sm" },
+                  { key: "bayar", header: "Pembayaran", cell: (r) => <span className="font-medium">{metodePembayaranLabel[r.metodePembayaran]}</span> },
+                  { key: "menu", header: "Menu", cell: (r) => <div className="flex items-center gap-2">{r.items.slice(0, 3).map((i) => { const menu = menuById.get(i.menuId); return <MenuPhoto key={i.menuId} fotoUrl={menu?.fotoUrl} kategori={menu?.kategori ?? "teh"} nama={i.namaMenu} className="size-8 shrink-0 rounded-md" /> })}{r.items.length > 3 && <span className="text-xs text-muted-foreground">+{r.items.length - 3}</span>}</div> },
+                  { key: "status", header: "Status", cell: (r) => r.status === "CANCELLED" ? <span className="inline-flex items-center gap-1.5 font-medium text-bahaya"><XCircle className="size-4" aria-hidden />Dibatalkan</span> : <span className="inline-flex items-center gap-1.5 font-medium text-ok"><CheckCircle2 className="size-4" aria-hidden />Tersimpan</span> },
                   { key: "total", header: "Total", align: "right", mobile: "aside", cell: (r) => <span className="num font-semibold">{rupiah(r.total)}</span> },
                 ]}
               />
@@ -111,20 +118,24 @@ export default function OrdersPage() {
               <SheetHeader>
                 <SheetTitle className="num">{detail.nomor}</SheetTitle>
                 <SheetDescription>
-                  {tanggalPanjang(detail.dibuatPada)}, {jam(detail.dibuatPada)}. Dicatat {detail.dibuatOleh.nama}, kanal {kanalLabel[detail.kanal]}.
+                  {tanggalPanjang(detail.dibuatPada)}, {jam(detail.dibuatPada)}. Dicatat {detail.dibuatOleh.nama}, kanal {detail.kanal === "toko" ? "Toko" : "Shopee Food"}, pembayaran {metodePembayaranLabel[detail.metodePembayaran]}.
                 </SheetDescription>
               </SheetHeader>
               <div className="px-4">
                 <ul className="divide-y divide-dashed divide-input border-y border-dashed border-input">
-                  {detail.items.map((i) => (
-                    <li key={i.menuId} className="flex justify-between gap-3 py-3">
-                      <div>
-                        <p className="font-medium">{i.namaMenu}</p>
-                        <p className="num text-sm text-muted-foreground">{i.jumlah} x {rupiah(i.hargaSatuan)}</p>
-                      </div>
-                      <p className="num font-semibold">{rupiah(i.subtotal)}</p>
-                    </li>
-                  ))}
+                  {detail.items.map((i) => {
+                    const menu = menuById.get(i.menuId)
+                    return (
+                      <li key={i.menuId} className="flex items-start gap-3 py-3">
+                        <MenuPhoto fotoUrl={menu?.fotoUrl} kategori={menu?.kategori ?? "teh"} nama={i.namaMenu} className="size-11 shrink-0 rounded-md" />
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium">{i.namaMenu}</p>
+                          <p className="num text-sm text-muted-foreground">{i.jumlah} x {rupiah(i.hargaSatuan)}</p>
+                        </div>
+                        <p className="num font-semibold shrink-0">{rupiah(i.subtotal)}</p>
+                      </li>
+                    )
+                  })}
                 </ul>
                 <div className="flex items-baseline justify-between py-4">
                   <span className="font-semibold">Total</span>

@@ -17,7 +17,7 @@ import { angka, bertanda, jam, tanggalRingkas } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { Bahan, MutasiStok } from "@/types/domain"
 
-type Filter = "semua" | "menipis" | "aman"
+type Filter = "semua" | "hampir_habis" | "habis" | "aman"
 
 export default function StockPage() {
   const { data, isLoading, error, refetch } = useIngredients()
@@ -28,10 +28,9 @@ export default function StockPage() {
   const [pilih, setPilih] = useState<Bahan | null>(null)
 
   const aktif = useMemo(() => urutkanMenurutStatus((data ?? []).filter((b) => b.aktif)), [data])
-  const jumlahMenipis = aktif.filter((b) => b.status !== "aman").length
+  const jumlah = (s: Bahan["status"]) => aktif.filter((b) => b.status === s).length
   const daftar = aktif.filter((b) => {
-    if (filter === "menipis" && b.status === "aman") return false
-    if (filter === "aman" && b.status !== "aman") return false
+    if (filter !== "semua" && b.status !== (filter === "aman" ? "aman" : filter)) return false
     return !cari.trim() || b.nama.toLowerCase().includes(cari.trim().toLowerCase())
   })
   const risikoById = new Map((risk.data ?? []).map((r) => [r.bahanId, r]))
@@ -41,44 +40,17 @@ export default function StockPage() {
     { key: "nama", header: "Bahan", mobile: "title", cell: (b) => <span className="font-semibold">{b.nama}</span> },
     { key: "status", header: "Status", mobile: "aside", cell: (b) => <StatusStokBadge status={b.status} /> },
     {
-      key: "stok",
-      header: "Stok saat ini",
-      align: "right",
-      cell: (b) => (
-        <span className={cn("num font-semibold", b.status === "habis" && "text-bahaya", b.status === "hampir_habis" && "text-warn")}>
-          {angka(b.stokSaatIni, b.presisi)} <span className="font-normal text-muted-foreground">{b.satuan}</span>
-        </span>
-      ),
+      key: "stok", header: "Stok saat ini", align: "right",
+      cell: (b) => <span className={cn("num font-semibold", b.status === "habis" && "text-bahaya", b.status === "hampir_habis" && "text-warn")}>{angka(b.stokSaatIni, b.presisi)} <span className="font-normal text-muted-foreground">{b.satuan}</span></span>,
     },
-    {
-      key: "min",
-      header: "Stok minimum",
-      align: "right",
-      cell: (b) => (
-        <span className="num text-muted-foreground">
-          {angka(b.stokMinimum, b.presisi)} {b.satuan}
-        </span>
-      ),
-    },
+    { key: "min", header: "Stok minimum", align: "right", cell: (b) => <span className="num text-muted-foreground">{angka(b.stokMinimum, b.presisi)} {b.satuan}</span> },
   ]
   if (tampilRisiko)
     kolom.push({
       key: "risiko",
       label: "Risiko habis",
-      header: (
-        <span className="inline-flex items-center gap-1">
-          Risiko habis{" "}
-          <HelpTooltip istilah="Risiko habis">
-            Perkiraan model, bukan stok aktual. Dihitung dari pola pemakaian beberapa hari terakhir.
-          </HelpTooltip>
-        </span>
-      ),
-      cell: (b) =>
-        risikoById.get(b.id) ? (
-          <RisikoBadge risiko={risikoById.get(b.id)!.risiko} />
-        ) : (
-          <span className="text-muted-foreground">Tidak ada</span>
-        ),
+      header: <span className="inline-flex items-center gap-1">Risiko habis <HelpTooltip istilah="Risiko habis">Perkiraan model, bukan stok aktual. Dihitung dari pola pemakaian beberapa hari terakhir.</HelpTooltip></span>,
+      cell: (b) => (risikoById.get(b.id) ? <RisikoBadge risiko={risikoById.get(b.id)!.risiko} /> : <span className="text-muted-foreground">Tidak ada</span>),
     })
 
   const setFilter = (f: Filter) => {
@@ -104,21 +76,20 @@ export default function StockPage() {
       />
       <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
         <div className="flex gap-1.5" role="tablist" aria-label="Saring status">
-          {(
-            [
-              ["semua", `Semua (${aktif.length})`],
-              ["menipis", `Menipis (${jumlahMenipis})`],
-              ["aman", "Aman"],
-            ] as [Filter, string][]
-          ).map(([f, label]) => (
+          {([
+            ["semua", `Semua (${aktif.length})`],
+            ["hampir_habis", `Hampir habis (${jumlah("hampir_habis")})`],
+            ["habis", `Habis (${jumlah("habis")})`],
+            ["aman", `Aman (${jumlah("aman")})`],
+          ] as [Filter, string][]).map(([f, label]) => (
             <button
               key={f}
               role="tab"
               aria-selected={filter === f}
               onClick={() => setFilter(f)}
               className={cn(
-                "h-9 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                filter === f ? "border-cta bg-cta text-cta-foreground" : "bg-card text-foreground/80 hover:bg-accent",
+                "min-h-11 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                filter === f ? "border-primary bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-accent",
               )}
             >
               {label}
@@ -127,13 +98,7 @@ export default function StockPage() {
         </div>
         <div className="relative sm:ml-auto sm:w-64">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input
-            value={cari}
-            onChange={(e) => setCari(e.target.value)}
-            placeholder="Cari bahan"
-            aria-label="Cari bahan"
-            className="h-9 bg-card pl-9"
-          />
+          <Input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari bahan" aria-label="Cari bahan" className="h-11 bg-card pl-9" />
         </div>
       </div>
 
@@ -142,17 +107,13 @@ export default function StockPage() {
       ) : isLoading ? (
         <ListSkeleton rows={8} />
       ) : daftar.length === 0 ? (
-        <EmptyState title={filter === "menipis" ? "Tidak ada bahan yang menipis" : "Tidak ada bahan yang cocok"}>
-          {filter === "menipis" ? "Semua bahan masih di atas stok minimum." : "Ubah kata pencarian atau pilih Semua."}
+        <EmptyState title={filter === "hampir_habis" || filter === "habis" ? "Tidak ada bahan pada status ini" : "Tidak ada bahan yang cocok"}>
+          {filter === "hampir_habis" || filter === "habis" ? "Pilih Semua untuk melihat seluruh bahan." : "Ubah kata pencarian atau pilih Semua."}
         </EmptyState>
       ) : (
         <ResponsiveTable caption="Daftar stok bahan" rows={daftar} rowKey={(b) => b.id} columns={kolom} onRowClick={setPilih} />
       )}
-      {flags.riskModel && risk.isError && (
-        <p className="mt-3 text-sm text-muted-foreground">
-          Perkiraan risiko habis sedang tidak tersedia. Daftar stok di atas tetap akurat.
-        </p>
-      )}
+      {flags.riskModel && risk.isError && <p className="mt-3 text-sm text-muted-foreground">Perkiraan risiko habis sedang tidak tersedia. Daftar stok di atas tetap akurat.</p>}
 
       <Sheet open={!!pilih} onOpenChange={(o) => !o && setPilih(null)}>
         <SheetContent className="w-full sm:max-w-md">{pilih && <DetailBahan bahan={pilih} />}</SheetContent>
@@ -162,13 +123,13 @@ export default function StockPage() {
 }
 
 const JENIS: Record<MutasiStok["jenis"], { label: string; icon: React.ElementType; warna: string }> = {
-  masuk: { label: "Barang masuk", icon: ArrowDownToLine, warna: "text-ok-foreground bg-ok-muda" },
-  terpakai: { label: "Terpakai", icon: ArrowUpFromLine, warna: "text-teh-tua bg-teh-muda" },
+  masuk: { label: "Barang masuk", icon: ArrowDownToLine, warna: "text-ok bg-ok-muda" },
+  terpakai: { label: "Terpakai", icon: ArrowUpFromLine, warna: "text-teh bg-teh-muda" },
   penyesuaian: { label: "Penyesuaian tutup shift", icon: Scale, warna: "text-info bg-info-muda" },
 }
 
 function DetailBahan({ bahan }: { bahan: Bahan }) {
-  const { data, isLoading, error, refetch } = useMovements(bahan.id)
+  const { data, isLoading, error, refetch } = useMovements({ bahanId: bahan.id })
   const perHari = useMemo(() => {
     const m = new Map<string, MutasiStok[]>()
     for (const x of data ?? []) {
@@ -188,18 +149,12 @@ function DetailBahan({ bahan }: { bahan: Bahan }) {
       <div className="flex-1 overflow-y-auto px-4 pb-6">
         <p className="mb-3 flex items-center gap-1 text-sm font-semibold">
           Riwayat tujuh hari terakhir
-          <HelpTooltip istilah="Penyesuaian">
-            {ISTILAH.selisih} Penyesuaian dicatat saat tutup shift agar stok sama dengan hasil hitung.
-          </HelpTooltip>
+          <HelpTooltip istilah="Penyesuaian">{ISTILAH.selisih} Penyesuaian dicatat saat tutup shift agar stok sama dengan hasil hitung.</HelpTooltip>
         </p>
         {error ? (
           <ErrorState error={error} onRetry={() => refetch()} />
         ) : isLoading ? (
-          <div className="grid gap-2">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-11" />
-            ))}
-          </div>
+          <div className="grid gap-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-11" />)}</div>
         ) : perHari.length === 0 ? (
           <p className="text-sm text-muted-foreground">Belum ada perubahan stok dalam tujuh hari terakhir.</p>
         ) : (
@@ -217,11 +172,9 @@ function DetailBahan({ bahan }: { bahan: Bahan }) {
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{m.referensi?.label ?? j.label}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {j.label}, {jam(m.waktu)}
-                        </p>
+                        <p className="text-xs text-muted-foreground">{j.label}, {jam(m.waktu)}</p>
                       </div>
-                      <span className={cn("num shrink-0 font-semibold", nilai < 0 ? "text-foreground" : "text-ok-foreground")}>
+                      <span className={cn("num shrink-0 font-semibold", nilai < 0 ? "text-foreground" : "text-ok")}>
                         {bertanda(nilai, Math.max(bahan.presisi, m.jenis === "terpakai" ? 2 : 0))}
                       </span>
                     </li>

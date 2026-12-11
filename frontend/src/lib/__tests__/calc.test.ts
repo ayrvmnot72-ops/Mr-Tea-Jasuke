@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-  hargaKanal, kategoriSelisih, melewatiToleransi, samaIsiPesanan, saranBeli, selisihBahan, selisihStok, statusStok, stokTercatat, totalKeranjang, wajibCatatanSelisih,
+  hargaKanal, kategoriSelisih, melewatiToleransi, samaIsiPesanan, saranBeli, selisihBahan, selisihStok, statusStok, stokTercatat, totalKeranjang, tingkatWarna, wajibCatatanSelisih,
 } from "@/lib/calc"
 
 const menus = [
@@ -59,6 +59,19 @@ describe("selisih di batas toleransi (TUT-05, TUT-06)", () => {
   it("selisih di atas toleransi wajib catatan", () => {
     expect(wajibCatatanSelisih(4.11, 4.32, 0.2, 2)).toBe(true)
     expect(wajibCatatanSelisih(1159, 1180, 20, 0)).toBe(true)
+  })
+})
+
+describe("tingkat skala hijau (DSB-02)", () => {
+  it("data kosong atau identik mengembalikan tingkat netral 0", () => {
+    expect(tingkatWarna(0, 0, 0)).toBe(0)
+    expect(tingkatWarna(100, 100, 100)).toBe(0)
+    expect(tingkatWarna(100, 0, 100)).toBe(4)
+    expect(tingkatWarna(50, 0, 100)).toBe(2)
+    expect(tingkatWarna(25, 0, 100)).toBe(1)
+    expect(tingkatWarna(999, 0, 100)).toBe(4)
+    expect(tingkatWarna(Number.NaN, 0, 100)).toBe(0)
+    expect(tingkatWarna(-10, 0, 100)).toBe(0)
   })
 })
 

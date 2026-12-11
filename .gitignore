@@ -1,0 +1,8 @@
+# Artefak dokumentasi frontend lokal, tidak dibagikan ke repo tim.
+/frontend/docs/
+
+# Salinan kerja frontend khusus lokal (bila ada).
+/frontend/.skill/
+/frontend/tasks/
+/frontend/.qa/
+/frontend/.slim/

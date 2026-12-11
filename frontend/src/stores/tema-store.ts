@@ -1,6 +1,6 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
-import { bersihkanPreferensiTema, dengarkanTemaSistem, KUNCI_PERSIST, terapkanTema, type PilihanTema } from "@/lib/tema"
+import { dengarkanTemaSistem, terapkanTema, type PilihanTema } from "@/lib/tema"
 
 interface TemaState {
   pilihan: PilihanTema
@@ -18,18 +18,17 @@ function sinkronkanTema(pilihan: PilihanTema) {
 export const useTema = create<TemaState>()(
   persist(
     (set) => ({
-      pilihan: "terang",
+      pilihan: "sistem",
       setPilihan: (pilihan) => set({ pilihan }),
     }),
     {
-      name: KUNCI_PERSIST,
-      onRehydrateStorage: () => (state) => sinkronkanTema(state?.pilihan ?? "terang"),
+      name: "mrtea-tema",
+      onRehydrateStorage: () => (state) => sinkronkanTema(state?.pilihan ?? "sistem"),
     },
   ),
 )
 
 if (typeof window !== "undefined") {
-  bersihkanPreferensiTema()
   sinkronkanTema(useTema.getState().pilihan)
   useTema.subscribe((state, previous) => {
     if (state.pilihan !== previous.pilihan) sinkronkanTema(state.pilihan)

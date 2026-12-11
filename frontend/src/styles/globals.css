@@ -4,126 +4,177 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+  Token warna Mr. Tea & Jasuke, mengikuti poster brand 2026
+  - kertas  : canvas putih mint, bukan krem
+  - tinta   : teks utama hampir hitam netral (#111827)
+  - teh     : warna primer Tea Green (#56A73E)
+  - jagung  : aksen Corn Yellow (#F4D026), jagung-muda untuk nota PoS dan penanda shift pagi
+  - ok      : Fresh Mint (#38D2A3) untuk status berjalan, tint #ECFDF5
+  - warn    : Warm Amber (#F39C12) untuk shift pagi dan catatan perlu perhatian
+  - kat-*   : warna kategori menu (strip kartu, tile kategori, titik nota)
+*/
 :root {
   --radius: 0.5rem;
-  --teh: #56a73e;
-  --teh-hover: #458b31;
-  --teh-tua: #1f5e16;
-  --teh-muda: #ebf7e6;
-  --mint: #38d2a3;
-  --mint-muda: #e6faf3;
-  --mint-tua: #0f5e49;
-  --jagung: #f4d026;
-  --jagung-muda: #fefce8;
-  --jagung-border: #fde047;
-  --jagung-tua: #854d0e;
-  --amber: #f39c12;
-  --amber-muda: #fef3e2;
-  --amber-tua: #854d0e;
-  --ok: #1f7a4d;
-  --ok-muda: #ddf1e5;
-  --warn: #9a5800;
-  --warn-muda: #fdf0d5;
-  --bahaya: #b42318;
-  --bahaya-muda: #fde4e1;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-sheet: 16px;
+  --radius-foto: 10px;
+
+  /* Token terkalibrasi — Light Mode (Bersih & Organik) */
+  --canvas: #F6F8F6;
+  --surface: #FFFFFF;
+  --elevated: #EDF2EE;
+  --border-halus: #DCE4DF;
+  --tts-utama: #1B2D2A;
+  --tts-sekunder: #526964;
+  --teh: #4C9A37;
+  --teh-hover: #3E802C;
+  --mint: #24A882;
+  --mint-tint: #E8F8F2;
+  --amber: #C97A09;
+  --amber-border: #E6A117;
+  --amber-tint: #FEF8E7;
+  --cta-bg: #141E1B;
+  --cta-foreground: #FFFFFF;
+  --merah: #C83E3B;
+  --merah-tint: #FDF0EF;
+
+  /* Skala hijau dinamis (5 tingkat, light) */
+  --hijau-d1: #DDF3E4;
+  --hijau-d2: #9EE0B4;
+  --hijau-d3: #58C98F;
+  --hijau-d4: #4C9A37;
+  --hijau-d5: #1F5E2B;
+
+  /* Alias lama agar komponen tidak rusak (mapping ke token baru) */
+  --kertas: var(--canvas);
+  --kartu: var(--surface);
+  --tinta: var(--tts-utama);
+  --tinta-tetap: var(--cta-bg);
+  --abu: var(--tts-sekunder);
+  --garis: var(--border-halus);
+  --muted: var(--elevated);
+  --jagung: var(--amber);
+  --jagung-muda: var(--amber-tint);
+  --ok: var(--mint);
+  --ok-muda: var(--mint-tint);
+  --ok-teks: var(--tts-utama);
+  --bahaya: var(--merah);
+  --bahaya-muda: var(--merah-tint);
+  --warn: var(--amber);
+  --warn-muda: var(--amber-tint);
   --info: #1e4fa3;
   --info-muda: #e2eafa;
-  --shopee: #b2410f;
+  --shopee: #9a3412;
   --shopee-muda: #fff0e6;
-  --kertas: #f5fbf8;
-  --kertas-card: #ffffff;
-  --tinta: #111827;
-  --tinta-muda: #4b635b;
-  --background: var(--kertas);
-  --foreground: var(--tinta);
-  --card: var(--kertas-card);
-  --card-foreground: var(--tinta);
-  --popover: var(--kertas-card);
-  --popover-foreground: var(--tinta);
+  --kat-teh: var(--teh);
+  --kat-teh-muda: var(--teh-muda);
+  --kat-jasuke: var(--jagung);
+  --kat-jasuke-muda: var(--jagung-muda);
+  --kat-paket: #2d5a87;
+  --kat-paket-muda: #e3ecf6;
+  --teh-muda: #EBF7EC;
+  --teh-tua: var(--teh-hover);
+
+  --background: var(--canvas);
+  --foreground: var(--tts-utama);
+  --card: var(--surface);
+  --card-foreground: var(--tts-utama);
+  --popover: var(--surface);
+  --popover-foreground: var(--tts-utama);
   --primary: var(--teh);
-  /* ponytail: foreground dark karena putih pada Tea Green #56A73E hanya 3:1; kembali putih bila brand primer digelapkan hingga AA. */
-  --primary-foreground: #111827;
-  --secondary: var(--teh-muda);
-  --secondary-foreground: var(--teh-tua);
-  --muted: var(--teh-muda);
-  --muted-foreground: var(--tinta-muda);
-  --accent: var(--teh-muda);
-  --accent-foreground: var(--teh-tua);
-  --destructive: var(--bahaya);
-  --destructive-foreground: #ffffff;
-  --cta: #111827;
-  --cta-foreground: #ffffff;
-  --cta-muted-foreground: #b9c9c1;
-  --ok-foreground: #111827;
-  --shopee-foreground: #ffffff;
-  --border: #dcf2e7;
-  --input: #dcf2e7;
-  --ring: var(--teh);
-  --dashboard-level-0: #ebf7e6;
-  --dashboard-level-1: #bde6ae;
-  --dashboard-level-2: #83cc6b;
-  --dashboard-level-3: #56a73e;
-  --dashboard-level-4: #1f5e16;
+  --primary-foreground: #FFFFFF;
+  --secondary: var(--elevated);
+  --secondary-foreground: var(--tts-utama);
+  --muted-foreground: var(--tts-sekunder);
+  --accent: var(--elevated);
+  --accent-foreground: var(--tts-utama);
+  --destructive: var(--merah);
+  --destructive-foreground: #FFFFFF;
+  --border: var(--border-halus);
+  --input: var(--border-halus);
+  --ring: var(--amber);
+  --cta: var(--cta-bg);
+  --cta-foreground: var(--cta-foreground);
+  --shadow-melayang: 0 4px 16px rgb(27 45 42 / 0.10);
 }
 
 .dark {
-  --teh: #5ec444;
-  --teh-hover: #4eb335;
-  --teh-tua: #9df08a;
-  --teh-muda: #1b3622;
-  --mint: #38d2a3;
-  --mint-muda: #12332a;
-  --mint-tua: #6ee7c8;
-  --jagung: #facc15;
-  --jagung-muda: #2e260e;
-  --jagung-border: #715a12;
-  --jagung-tua: #fde047;
-  --amber: #f59e0b;
-  --amber-muda: #33210b;
-  --amber-tua: #fcd34d;
-  --ok: #6ee7c8;
-  --ok-muda: #12332a;
-  --warn: #fcd34d;
-  --warn-muda: #33210b;
-  --bahaya: #fca5a5;
-  --bahaya-muda: #3a1b1b;
-  --info: #93c5fd;
-  --info-muda: #182c43;
-  --shopee: #fb923c;
-  --shopee-muda: #3a210f;
-  --kertas: #0d1512;
-  --kertas-card: #14201b;
-  --tinta: #f3faf6;
-  --tinta-muda: #9eb8ac;
-  --background: var(--kertas);
-  --foreground: var(--tinta);
-  --card: var(--kertas-card);
-  --card-foreground: var(--tinta);
-  --popover: var(--kertas-card);
-  --popover-foreground: var(--tinta);
+  --canvas: #0F1513;
+  --surface: #161F1C;
+  --elevated: #1E2A26;
+  --border-halus: #293832;
+  --tts-utama: #E6EFEA;
+  --tts-sekunder: #96ABA3;
+  --teh: #65B84F;
+  --teh-hover: #76C761;
+  --mint: #43C59E;
+  --mint-tint: #152E28;
+  --amber: #EAB849;
+  --amber-border: #B3831E;
+  --amber-tint: #292314;
+  --cta-bg: #1E2A26;
+  --cta-foreground: #E6EFEA;
+  --merah: #E56B68;
+  --merah-tint: #2D1919;
+
+  --hijau-d1: #21392E;
+  --hijau-d2: #2B5742;
+  --hijau-d3: #3B8059;
+  --hijau-d4: #57A84A;
+  --hijau-d5: #7FD16A;
+
+  --kertas: var(--canvas);
+  --kartu: var(--surface);
+  --tinta: var(--tts-utama);
+  --tinta-tetap: var(--cta-bg);
+  --abu: var(--tts-sekunder);
+  --garis: var(--border-halus);
+  --muted: var(--elevated);
+  --jagung: var(--amber);
+  --jagung-muda: var(--amber-tint);
+  --ok: var(--mint);
+  --ok-muda: var(--mint-tint);
+  --ok-teks: var(--tts-utama);
+  --bahaya: var(--merah);
+  --bahaya-muda: var(--merah-tint);
+  --warn: var(--amber);
+  --warn-muda: var(--amber-tint);
+  --info: #8fb3ff;
+  --info-muda: #172645;
+  --shopee: #ff9a66;
+  --shopee-muda: #3a1d10;
+  --kat-teh: var(--teh);
+  --kat-teh-muda: #182B1E;
+  --kat-jasuke: var(--jagung);
+  --kat-jasuke-muda: var(--jagung-muda);
+  --kat-paket: #8fb7e0;
+  --kat-paket-muda: #172b40;
+  --teh-muda: #182B1E;
+  --teh-tua: var(--teh-hover);
+
+  --background: var(--canvas);
+  --foreground: var(--tts-utama);
+  --card: var(--surface);
+  --card-foreground: var(--tts-utama);
+  --popover: var(--surface);
+  --popover-foreground: var(--tts-utama);
   --primary: var(--teh);
-  --primary-foreground: #0d1512;
-  --secondary: var(--teh-muda);
-  --secondary-foreground: var(--teh-tua);
-  --muted: var(--elevated, #1b2c25);
-  --muted-foreground: var(--tinta-muda);
-  --accent: #1b2c25;
-  --accent-foreground: var(--tinta);
-  --destructive: var(--bahaya);
-  --destructive-foreground: #3a1b1b;
-  --cta: #1b2c25;
-  --cta-foreground: #f3faf6;
-  --cta-muted-foreground: #a9c2b5;
-  --ok-foreground: #0d1512;
-  --shopee-foreground: #3a210f;
-  --border: #243830;
-  --input: #243830;
-  --ring: var(--teh);
-  --dashboard-level-0: #16281f;
-  --dashboard-level-1: #1f4931;
-  --dashboard-level-2: #2e7141;
-  --dashboard-level-3: #5ec444;
-  --dashboard-level-4: #9df08a;
+  --primary-foreground: #0F1513;
+  --secondary: var(--elevated);
+  --secondary-foreground: var(--tts-utama);
+  --muted-foreground: var(--tts-sekunder);
+  --accent: var(--elevated);
+  --accent-foreground: var(--tts-utama);
+  --destructive: var(--merah);
+  --destructive-foreground: #0F1513;
+  --border: var(--border-halus);
+  --input: var(--border-halus);
+  --ring: var(--amber);
+  --cta: var(--cta-bg);
+  --cta-foreground: var(--cta-foreground);
 }
 
 @theme inline {
@@ -144,34 +195,23 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
-  --color-cta: var(--cta);
-  --color-cta-foreground: var(--cta-foreground);
-  --color-cta-muted-foreground: var(--cta-muted-foreground);
-  --color-ok-foreground: var(--ok-foreground);
-  --color-shopee-foreground: var(--shopee-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-tinta: var(--tinta);
-  --color-tinta-muda: var(--tinta-muda);
+  --color-tinta-tetap: var(--tinta-tetap);
   --color-kertas: var(--kertas);
-  --color-kertas-card: var(--kertas-card);
+  --color-kartu: var(--kartu);
+  --color-abu: var(--abu);
+  --color-garis: var(--garis);
   --color-teh: var(--teh);
-  --color-teh-hover: var(--teh-hover);
   --color-teh-tua: var(--teh-tua);
   --color-teh-muda: var(--teh-muda);
-  --color-mint: var(--mint);
-  --color-mint-muda: var(--mint-muda);
-  --color-mint-tua: var(--mint-tua);
   --color-jagung: var(--jagung);
   --color-jagung-muda: var(--jagung-muda);
-  --color-jagung-border: var(--jagung-border);
-  --color-jagung-tua: var(--jagung-tua);
-  --color-amber: var(--amber);
-  --color-amber-muda: var(--amber-muda);
-  --color-amber-tua: var(--amber-tua);
   --color-ok: var(--ok);
   --color-ok-muda: var(--ok-muda);
+  --color-ok-teks: var(--ok-teks);
   --color-warn: var(--warn);
   --color-warn-muda: var(--warn-muda);
   --color-bahaya: var(--bahaya);
@@ -180,98 +220,82 @@
   --color-info-muda: var(--info-muda);
   --color-shopee: var(--shopee);
   --color-shopee-muda: var(--shopee-muda);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --color-kat-teh: var(--kat-teh);
+  --color-kat-teh-muda: var(--kat-teh-muda);
+  --color-kat-jasuke: var(--kat-jasuke);
+  --color-kat-jasuke-muda: var(--kat-jasuke-muda);
+  --color-kat-paket: var(--kat-paket);
+  --color-kat-paket-muda: var(--kat-paket-muda);
+  --color-mint: var(--mint);
+  --color-mint-tint: var(--mint-tint);
+  --color-amber: var(--amber);
+  --color-amber-tint: var(--amber-tint);
+  --color-merah: var(--merah);
+  --color-merah-tint: var(--merah-tint);
+  --color-cta: var(--cta);
+  --color-cta-foreground: var(--cta-foreground);
+  --color-hijau-d1: var(--hijau-d1);
+  --color-hijau-d2: var(--hijau-d2);
+  --color-hijau-d3: var(--hijau-d3);
+  --color-hijau-d4: var(--hijau-d4);
+  --color-hijau-d5: var(--hijau-d5);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-sheet: var(--radius-sheet);
+  --radius-foto: var(--radius-foto);
+  --shadow-melayang: var(--shadow-melayang);
 }
+
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  html {
+  html, body {
+    overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
   }
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "ss01";
   }
-  h1,
-  h2,
-  h3 {
+  h1, h2, h3 {
     text-wrap: balance;
   }
   p {
     text-wrap: pretty;
   }
 }
+
 @utility num {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum", "ss01";
 }
+
+/* Tepi bawah nota bergerigi, satu-satunya ornamen di aplikasi */
 @utility nota-edge {
   --gigi: 10px;
   mask:
     linear-gradient(#000 0 0) top / 100% calc(100% - var(--gigi)) no-repeat,
-    radial-gradient(circle at 50% 100%, transparent calc(var(--gigi) / 2 - 0.5px), #000 calc(var(--gigi) / 2)) bottom / var(--gigi)
-      var(--gigi) repeat-x;
-}
-
-.heat-0,
-.heat-1,
-.heat-2,
-.heat-3,
-.heat-4 {
-  background: var(--dashboard-level-0);
-  color: var(--foreground);
-}
-.heat-1 {
-  background: var(--dashboard-level-1);
-}
-.heat-2 {
-  background: var(--dashboard-level-2);
-}
-.heat-3 {
-  background: var(--dashboard-level-3);
-  color: var(--primary-foreground);
-}
-.heat-4 {
-  background: var(--dashboard-level-4);
-  color: var(--primary-foreground);
-}
-.dark .heat-4 {
-  color: #0d1512;
-}
-.heat-swatch-0 {
-  background: var(--dashboard-level-0);
-}
-.heat-swatch-1 {
-  background: var(--dashboard-level-1);
-}
-.heat-swatch-2 {
-  background: var(--dashboard-level-2);
-}
-.heat-swatch-3 {
-  background: var(--dashboard-level-3);
-}
-.heat-swatch-4 {
-  background: var(--dashboard-level-4);
+    radial-gradient(circle at 50% 100%, transparent calc(var(--gigi) / 2 - 0.5px), #000 calc(var(--gigi) / 2))
+      bottom / var(--gigi) var(--gigi) repeat-x;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
 }
+
+/* driver.js disesuaikan dengan token aplikasi */
 .driver-popover {
   font-family: var(--font-sans);
   border-radius: 12px;
+  background-color: var(--card);
   color: var(--tinta);
-  background: var(--card);
+  border-color: var(--border);
 }
 .driver-popover-title {
   font-size: 1rem;
@@ -286,11 +310,16 @@
   border-radius: 6px;
   text-shadow: none;
 }
+.dark .driver-popover-close-btn,
+.dark .driver-popover-progress-text {
+  color: var(--muted-foreground);
+}
 .driver-popover-next-btn {
   background: var(--teh) !important;
   color: var(--primary-foreground) !important;
   border-color: var(--teh) !important;
 }
+
 @media print {
   .no-print {
     display: none !important;

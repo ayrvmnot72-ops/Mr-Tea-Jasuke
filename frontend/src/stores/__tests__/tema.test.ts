@@ -24,21 +24,21 @@ describe("terapkanTema DOM", () => {
     }
   })
 
-  it("menerapkan tema terang: hapus .dark, colorScheme light, theme-color #F5FBF8", () => {
+  it("menerapkan tema terang: hapus .dark, colorScheme terang, theme-color #F6F8F6", () => {
     document.documentElement.classList.add("dark")
     const hasil = terapkanTema("terang")
     expect(hasil).toBe("terang")
     expect(document.documentElement.classList.contains("dark")).toBe(false)
     expect(document.documentElement.style.colorScheme).toBe("terang")
-    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#F5FBF8")
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#F6F8F6")
   })
 
-  it("menerapkan tema gelap: pasang .dark, colorScheme gelap, theme-color #0D1512", () => {
+  it("menerapkan tema gelap: pasang .dark, colorScheme gelap, theme-color #0F1513", () => {
     const hasil = terapkanTema("gelap")
     expect(hasil).toBe("gelap")
     expect(document.documentElement.classList.contains("dark")).toBe(true)
     expect(document.documentElement.style.colorScheme).toBe("gelap")
-    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#0D1512")
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#0F1513")
   })
 
   it("cleanup dengarkanTemaSistem menghentikan listener", () => {

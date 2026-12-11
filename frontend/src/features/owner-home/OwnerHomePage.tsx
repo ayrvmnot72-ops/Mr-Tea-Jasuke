@@ -7,12 +7,14 @@ import { useActiveShift } from "@/api/operations"
 import { ErrorBoundary } from "@/components/feedback/ErrorBoundary"
 import { ErrorState } from "@/components/feedback/states"
 import { StatusStokBadge } from "@/components/shared/badges"
+import { LegendaSkala } from "@/components/shared/LegendaSkala"
 import { PageHeader } from "@/components/shared/PageHeader"
 import { Skeleton } from "@/components/ui/skeleton"
 import { dashboardTersedia } from "@/components/layout/nav"
 import { useSession } from "@/features/auth/session"
 import { toApiError } from "@/lib/api-error"
 import { urutkanMenurutStatus } from "@/lib/calc"
+import { warnaUntuk } from "@/lib/green-scale"
 import { angka, isoTanggal, jam, namaShiftLabel, rupiah, tanggalPanjang, tanggalRingkas } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -89,7 +91,8 @@ function TujuhHari() {
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
   const rows = [...(data ?? [])].reverse()
   const max = Math.max(1, ...rows.map((r) => r.omzet))
-  return <div className="mt-6"><div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Omzet tujuh hari</h3><Link to="/pemilik/rekap" className="inline-flex min-h-11 items-center text-sm font-medium text-teh hover:underline">Semua rekap</Link></div>{isLoading ? <Skeleton className="h-32" /> : rows.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada data.</p> : <ol className="flex h-36 items-end gap-2" aria-label="Omzet per hari">{rows.map((r) => <li key={r.tanggal} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"><Link to={`/pemilik/rekap/${r.tanggal}`} className="flex w-full flex-1 flex-col justify-end rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" aria-label={`${tanggalRingkas(r.tanggal)}: ${rupiah(r.omzet)}. Buka rekap.`}><span className="num mb-1 text-center text-xs font-semibold text-muted-foreground">{Math.round(r.omzet / 1000)}rb</span><span className={cn("w-full rounded-t-md", r.status === "lengkap" ? "bg-teh" : "bg-ok")} style={{ height: `${Math.max(4, (r.omzet / max) * 100)}%` }} /></Link><span className="text-xs font-medium text-muted-foreground">{tanggalRingkas(r.tanggal).split(",")[0]}</span></li>)}</ol>}</div>
+  const min = Math.min(...rows.map((r) => r.omzet))
+  return <div className="mt-6"><div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Omzet tujuh hari</h3><LegendaSkala /></div>{isLoading ? <Skeleton className="h-32" /> : rows.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada data.</p> : <ol className="flex h-36 items-end gap-2" aria-label="Omzet per hari">{rows.map((r) => <li key={r.tanggal} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"><Link to={`/pemilik/rekap/${r.tanggal}`} className="flex w-full flex-1 flex-col justify-end rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" aria-label={`${tanggalRingkas(r.tanggal)}: ${rupiah(r.omzet)}. Buka rekap.`}><span className="num mb-1 text-center text-xs font-semibold text-muted-foreground">{Math.round(r.omzet / 1000)}rb</span><span className={cn("w-full rounded-t-md", r.status === "lengkap" ? "bg-teh" : "bg-ok")} style={{ height: `${Math.max(4, (r.omzet / max) * 100)}%`, backgroundColor: warnaUntuk(r.omzet, min, max) }} title={`${tanggalRingkas(r.tanggal)}: ${rupiah(r.omzet)}`} /></Link><span className="text-xs font-medium text-muted-foreground">{tanggalRingkas(r.tanggal).split(",")[0]}</span></li>)}</ol>}</div>
 }
 
 function BahanMenipis() {

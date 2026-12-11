@@ -1,92 +1,103 @@
 # Frontend Mr. Tea & Jasuke
 
-Frontend React + TypeScript + Vite untuk aplikasi rekap penjualan dan stok UMKM Mr. Tea & Jasuke (Capstone Asah 2026, tim A26-CS164).
+Aplikasi web pencatatan penjualan, stok bahan baku, serah terima shift, dan rekap harian untuk UMKM Mr. Tea & Jasuke (Capstone Asah 2026, tim A26-CS164).
 
-## Cara Menjalankan
+## Menjalankan
 
 ```bash
 npm install
-npm run dev
+npm run dev          # mode mock, tanpa backend
 ```
 
-Perintah:
-- `npm run typecheck` — type check TypeScript
-- `npm run lint` — lint Oxlint
-- `npm run test` — test Vitest
-- `npm run build` — build produksi
-- `npm run foto:menu` — generate foto menu (jika diperlukan)
+Buka `http://localhost:5173`. Akun demo (mode mock):
 
-## Struktur Proyek
+| Peran | Nama pengguna | Kata sandi |
+|---|---|---|
+| Karyawan | `rina` | `demo123` |
+| Karyawan | `dimas` | `demo123` |
+| Pemilik | `pemilik` | `demo123` |
+
+| Perintah | Fungsi |
+|---|---|
+| `npm run build` | Build produksi ke `dist/` |
+| `npm run build:preview` | Build statis dengan mock dan hash router |
+| `npm run typecheck` | Pemeriksaan TypeScript |
+| `npm run lint` | oxlint |
+| `npm run test` | Unit test (Vitest) |
+
+## Teknologi
+
+React 19, Vite, TypeScript, Tailwind CSS v4, shadcn/ui (Radix), React Router, TanStack Query, Axios, Zustand, React Hook Form, Zod, Sonner, Recharts, driver.js, react-markdown, date-fns. Font Plus Jakarta Sans.
+
+## Struktur folder
 
 ```
-frontend/
-├── public/                # aset statis (favicon, menu/*.webp)
-├── src/
-│   ├── api/               # service TanStack Query per modul
-│   ├── app/               # App.tsx, router.tsx
-│   ├── components/
-│   │   ├── ui/            # shadcn/ui primitives
-│   │   ├── layout/        # AppShell, Sidebar, BottomNav, BrandMark, ShiftChip, StockBell, UserMenu, nav.ts
-│   │   ├── shared/        # ResponsiveTable, MenuPhoto, QuantityStepper, SugarControl, KategoriIlustrasi, badges, ConfirmDialog, Field, HelpTooltip, PageHeader, SimulasiBanner
-│   │   ├── dev/           # DevTokens (hanya dev)
-│   │   ├── feedback/      # ErrorBoundary, NetworkBanners, states
-│   │   └── guards/        # auth/role guards
-│   ├── features/
-│   │   ├── auth/          # LoginPage, session, tujuan
-│   │   ├── assistant/     # ChatbotPopup (pop-up melayang), AssistantPage (legacy full page)
-│   │   ├── dashboard/     # DashboardPage (gradasi hijau 5 level + filter rentang waktu)
-│   │   ├── forecast/      # ForecastPage
-│   │   ├── master/        # MenuMasterPage, IngredientMasterPage
-│   │   ├── orders/        # OrdersPage
-│   │   ├── owner-home/    # OwnerHomePage
-│   │   ├── pos/           # PosPage, Nota, KanalToggle
-│   │   ├── recap/         # RecapListPage, RecapDetailPage
-│   │   ├── shift/         # ShiftPage (shift card berwarna), CloseShiftPage, ShiftRecapPage, StepIndicator
-│   │   └── stock/         # StockPage, StockInPage
-│   ├── lib/               # axios, tema, flags, calc, format, env, utils, query-client, uuid, foto-menu, menu-photo-upload
-│   ├── mocks/             # adapter, handlers, db, chat-brain, logic, scenario (AKAN DIHAPUS setelah backend siap)
-│   ├── schemas/           # validasi Zod
-│   ├── stores/            # Zustand stores (auth, cart, tema, ui, close-shift)
-│   ├── styles/            # globals.css (brand tokens: teh/mint/jagung/amber/tinta/kertas)
-│   ├── test/              # Vitest setup
-│   ├── types/             # domain.ts
-│   └── main.tsx
-├── .env.example           # konfigurasi default (VITE_API_BASE_URL=/api/v1)
-├── package.json
-├── tsconfig*.json
-├── vite.config.ts
-└── vercel.json
+src/
+  app/          router, App (providers)
+  api/          hook TanStack Query per domain + query-keys.ts
+  lib/          axios.ts, env.ts, flags.ts, calc.ts, format.ts, api-error.ts
+  types/        domain.ts
+  schemas/      skema Zod
+  stores/       Zustand: sesi, keranjang PoS, draf tutup shift, jaringan
+  mocks/        basis data tiruan + adapter Axios (fallback bila backend lokal mati)
+  components/
+    ui/         komponen shadcn/ui
+    layout/     AppShell, Sidebar, BottomNav, ShiftChip, StockBell
+    guards/     RequireAuth, RequireRole, RequireActiveShift
+    feedback/   EmptyState, ErrorState, AiUnavailableCard, banner jaringan
+    shared/     badge, ResponsiveTable, Field, QuantityStepper, dialog
+  features/     satu folder per modul halaman, termasuk assistant (ChatbotPopup)
 ```
 
-## Brand Tokens (globals.css)
+## Konfigurasi
 
-| Token | Nilai | Keterangan |
-|-------|-------|------------|
-| `--teh` | `#56A73E` | Primary Tea Green |
-| `--teh-hover` | `#458B31` | Hover primary |
-| `--teh-tua` | `#2E6B20` | Active/dark primary |
-| `--mint` | `#38D2A3` | Secondary Fresh Mint |
-| `--teh-muda` | `#EBFBF5` | Soft surface (bg lembut) |
-| `--jagung` | `#F4D026` | Accent 1 Corn Yellow (Jasuke) |
-| `--jagung-muda` | `#FFFBEB` | Jagung soft surface |
-| `--amber` | `#F39C12` | Accent 2 Warm Amber |
-| `--amber-muda` | `#FEF3E2` | Amber soft surface |
-| `--kertas` | `#F4FBF8` | Canvas halaman |
-| `--kertas-card` | `#FFFFFF` | Kartu/panel |
-| `--tinta` | `#111827` | Dark CTA / heading utama |
-| `--tinta-muda` | `#1F5654` | Subtext / teks sekunder |
+Salin `.env.example` menjadi `.env.local`. Variabel `VITE_` ikut ke bundle, jangan isi secret.
 
-## Status Integrasi Backend
+| Variabel | Fungsi |
+|---|---|
+| `VITE_API_BASE_URL` | URL backend Express, termasuk `/api/v1` |
+| `VITE_USE_MOCK` | `true` memakai mock adapter, `false` ke backend nyata |
+| `VITE_APP_ENV` | `development`, `preview`, atau `production` |
+| `VITE_ROUTER` | `browser` (bawaan) atau `hash` untuk hosting statis |
+| `VITE_DASHBOARD_URL` | URL dasbor Streamlit |
+| `VITE_DASHBOARD_SIMULASI` | Label data simulasi di halaman dasbor |
+| `VITE_FLAG_DASHBOARD` | Tampilkan dasbor Streamlit di halaman pemilik |
+| `VITE_FLAG_RISK_MODEL` | Tampilkan fitur risiko stok di halaman pemilik |
+| `VITE_FLAG_ASSISTANT` | Tampilkan fitur asisten toko di halaman kasir |
+| `VITE_SHOW_DEMO_ACCOUNTS` | Tampilkan kotak akun demo di halaman login |
+| `VITE_DEMO_ACCOUNTS` | Daftar akun demo di format `label|username|password;label|username|password` |
+| `VITE_USER_MANUAL_URL` | Tautan PDF panduan pengguna |
 
-- **Kontrak**: `../backend/docs/openapi.bundled.yaml` (REST, bearer JWT, amplop `{ success, message, data, errors }`)
-- **Base URL**: `VITE_API_BASE_URL=/api/v1` (default di `.env.example`)
-- **Mock**: `src/mocks/` akan dihapus saat backend nyata tersedia (`VITE_USE_MOCK` dibuang)
-- **Endpoint terpetakan**: menu/recipe, bahan/stok, order/pos, shift/rekap, forecast, chatbot (lihat `src/api/*`)
+Mock aktif bila `VITE_USE_MOCK=true`. Data tersimpan di `localStorage` peramban.
 
-## Catatan bagi Tim
+## Tampilan
 
-- File non-esensial (`docs/PRD.docx`, `.qa/`, `.claude/`, `.skill/`, `tasks/`, `mrtea-tools/`, `mrtea.zip`, `dist/`, `src/node_modules/`, `scripts/buat-foto-menu.mjs`) **tidak di-commit** ke repo tim. Sudah tercantum di `.gitignore`.
-- Dokumentasi acuan utama: `AGENTS.md` dan `docs/README.md` (berkas ini).
-- Fitur tunggu keputusan tim: pembatalan pesanan (Q-03), penyimpanan token (Q-10).
-- E2E Playwright belum dibuat (PRD 13.3).
-- Dataset DS untuk seeding belum dibuat.
+Aplikasi memakai dua tema penuh: Mode Terang sebagai bawaan saat pertama kali dibuka dan Mode Gelap berkontras tinggi. Toggle ada di `src/components/PilihTema.tsx`; pilihan disimpan di `localStorage` dengan kunci berversi, sehingga preferensi lama otomatis kembali ke Mode Terang. Tema tidak mengikuti `prefers-color-scheme` kecuali pengguna memilih "Sistem".
+
+Palet poster pada Mode Terang: canvas `#F5FBF8`, kartu `#FFFFFF`, border `#DCF2E7`, teks `#111827` dan `#4B635B`, Tea Green `#56A73E`, Fresh Mint `#38D2A3`, Corn Yellow `#F4D026`, Warm Amber `#F39C12`, CTA gelap `#111827`. Mode Gelap: canvas `#0D1512`, kartu `#14201B`, border `#243830`, teks `#F3FAF6` dan `#9EB8AC`, Tea Green `#5EC444`, Fresh Mint `#38D2A3`, Corn Yellow `#FACC15`, Amber `#F59E0B`.
+
+Rincian token, kontras, logo dua nada, skala hijau dashboard, warna shift, dan pola chatbot ada di `docs/sistem-desain.md`. Token diimplementasikan di `src/styles/globals.css` (`:root` untuk terang, `.dark` untuk gelap).
+
+Asisten Toko tampil sebagai bubble melayang di kanan bawah, bukan halaman terpisah. Panel chat mengikuti tema aktif dan percakapan bertahan selama sesi.
+
+## Alur branch dan PR ke repo tim
+
+```bash
+git fetch origin
+git switch -c feat/frontend-rebrand-and-integration origin/main
+# salin hanya file esensial ke folder frontend/ repo tim
+git commit -m "feat(frontend): ..."
+git push -u origin feat/frontend-rebrand-and-integration
+```
+
+Lalu buka Pull Request ke `main` lewat antarmuka GitHub. PR tidak di-merge sendiri; tunggu tinjauan pemilik repo tim.
+
+## Sinkronisasi ke repo tim
+
+Repo tim: `https://github.com/llailynisa/Mr-Tea-Jasuke.git`.
+
+Saat menyalin frontend ke repo tim, hanya kirim source dan konfigurasi: `src/`, `public/`, `index.html`, `package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig*.json`, `.env.example`, `.gitignore`, `.oxlintrc.json`, `.prettierrc`, `vercel.json`, `README.md`.
+
+Folder dan file non-esensial berikut tidak ikut ke repo tim: `docs/`, `.qa/`, `.claude/`, `.skill/`, `tasks/`, `AGENTS.md`, `mrtea-tools/`, `dist/`, `src/node_modules/`, `scripts/buat-foto-menu.mjs`. `.gitignore` harus mengecualikan `node_modules/`, `src/node_modules/`, `dist/`, `.env`, `.env.local`, `.qa/`, `.claude/`, dan `.skill/`.
+
+`src/mocks/` dipertahankan sebagai fallback; default-nya dimatikan lewat `VITE_USE_MOCK=false`. Integrasi backend nyata memakai Bearer JWT di memori, endpoint `/api/v1`, dan envelope `{ success, message, data, errors }`. Peta endpoint serta ketidaksesuaian kontrak ada di `docs/integrasi-api.md`.

@@ -38,29 +38,32 @@ export function ChatbotPopup() {
       <button
         type="button"
         onClick={() => setTerbuka((o) => !o)}
-        aria-label={terbuka ? "Tutup Chat" : "Buka Asisten Toko"}
+        title="Asisten Mr. Tea"
+        aria-label={terbuka ? "Tutup Chat" : "Asisten Mr. Tea"}
         aria-expanded={terbuka}
         aria-controls="asisten-kartu"
-        className="fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 inline-flex min-h-12 min-w-[175px] items-center gap-3.5 rounded-full border border-teh bg-teh px-4 py-3 text-left text-primary-foreground shadow-md shadow-black/15 transition-colors hover:scale-[1.02] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none lg:right-6 lg:bottom-6 lg:px-4 motion-reduce:hover:scale-100"
+        className="fixed right-5 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 inline-flex h-12 items-center gap-2.5 rounded-full border border-border bg-cta px-4 text-cta-foreground shadow-melayang transition-transform hover:-translate-y-0.5 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none lg:bottom-5 motion-reduce:hover:translate-y-0"
       >
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-foreground/15" aria-hidden>
-          {terbuka ? <X className="size-6" aria-hidden /> : <MessageCircle className="size-6" aria-hidden />}
+        <span className="relative grid size-6 shrink-0 place-items-center" aria-hidden>
+          <MessageCircle
+            className={`size-5 transition-all duration-200 ${terbuka ? "scale-75 rotate-90 opacity-0" : "scale-100 rotate-0 opacity-100"}`}
+          />
+          <X
+            className={`absolute size-5 transition-all duration-200 ${terbuka ? "scale-100 rotate-0 opacity-100" : "scale-75 -rotate-90 opacity-0"}`}
+          />
         </span>
-        <span className="flex flex-col leading-tight">
-          <span className="text-sm font-bold">Asisten Toko</span>
-          <span className="text-[0.75rem] font-medium opacity-90">{terbuka ? "Tutup Chat" : "Buka Chat"}</span>
-        </span>
+        <span className="text-sm font-semibold">{terbuka ? "Tutup" : "Asisten"}</span>
       </button>
 
       {desktop
         ? terbuka && (
-            /* Desktop: kartu melayang non-modal di pojok kanan bawah, tanpa backdrop. */
+            /* Desktop: kartu melayang non-modal tepat di atas FAB, tanpa backdrop. */
             <section
               id="asisten-kartu"
-              aria-label="Asisten Toko"
-              className="fixed right-6 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-50 flex h-[min(640px,calc(100dvh-9rem))] w-[min(400px,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-lg shadow-black/10"
+              aria-label="Asisten Mr. Tea & Jasuke"
+              className="fixed right-5 bottom-20 z-50 flex h-[min(520px,80vh)] w-[min(380px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-melayang"
             >
-              <div className="flex min-h-0 flex-1 p-4">
+              <div className="flex min-h-0 flex-1 p-3">
                 <ChatBody key={versiSesi} onReset={resetPercakapan} onClose={() => setTerbuka(false)} />
               </div>
             </section>
@@ -72,10 +75,10 @@ export function ChatbotPopup() {
                 side="bottom"
                 showCloseButton={false}
                 aria-describedby={undefined}
-                className="h-[min(44rem,calc(100dvh-0.75rem))] gap-0 rounded-t-3xl p-0 pb-[env(safe-area-inset-bottom)]"
-                aria-label="Asisten Toko"
+                className="h-[min(80dvh,540px)] gap-0 rounded-t-2xl p-0 pb-[env(safe-area-inset-bottom)]"
+                aria-label="Asisten Mr. Tea & Jasuke"
               >
-                <div className="flex min-h-0 flex-1 p-4">
+                <div className="flex min-h-0 flex-1 p-3">
                   <ChatBody key={versiSesi} onReset={resetPercakapan} onClose={() => setTerbuka(false)} />
                 </div>
               </SheetContent>
