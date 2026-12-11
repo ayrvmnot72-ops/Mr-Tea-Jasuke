@@ -2,8 +2,8 @@ import { loginSchema } from '../../src/validators/auth.validator.js';
 import {
   createMenuItemSchema,
   replaceRecipeSchema,
-  createIngredientSchema,
-} from '../../src/validators/master.validator.js';
+} from '../../src/validators/menu.validator.js';
+import { createIngredientSchema } from '../../src/validators/ingredient.validator.js';
 
 describe('Unit Test: Validators Batch 1', () => {
   test('Menolak login jika username atau password kosong', () => {

@@ -11,6 +11,7 @@ import shiftRoutes from './shift.routes.js';
 import recapRoutes from './recap.routes.js';
 import forecastRoutes from './forecast.routes.js';
 import chatRoutes from './chat.routes.js';
+import userRoutes from './user.routes.js';
 import { sendSuccess } from '../utils/response.js';
 import { ERROR_CODES } from '../utils/constants.js';
 
@@ -49,6 +50,7 @@ router.get('/config', auth, (_req, res) => {
 });
 
 router.use('/auth', authRoutes);
+router.use('/users', userRoutes);
 router.use('/menu-items', menuRoutes);
 router.use('/ingredients', ingredientRoutes);
 router.use('/orders', orderRoutes);

@@ -1,8 +1,8 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import prisma from '../config/prisma.js';
 import env from '../config/env.js';
 import ApiError from '../utils/ApiError.js';
+import * as userRepository from '../repositories/user.repository.js';
 
 function sanitizeUser(user) {
   return {
@@ -16,9 +16,7 @@ function sanitizeUser(user) {
 }
 
 export async function loginUser({ username, password }) {
-  const user = await prisma.user.findUnique({
-    where: { username },
-  });
+  const user = await userRepository.findByUsername(username);
 
   if (!user || !user.isActive) {
     throw ApiError.unauthorized('Username atau password salah');
@@ -27,6 +25,14 @@ export async function loginUser({ username, password }) {
   const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
   if (!isPasswordValid) {
     throw ApiError.unauthorized('Username atau password salah');
+  }
+
+  if (
+    env.nodeEnv === 'production' &&
+    ((username === 'owner' && password === 'owner123') ||
+      (username === 'karyawan' && password === 'karyawan123'))
+  ) {
+    throw ApiError.unauthorized('Kredensial demo tidak dapat digunakan di production');
   }
 
   const token = jwt.sign(
@@ -46,13 +52,19 @@ export async function loginUser({ username, password }) {
 }
 
 export async function getActiveUserProfile(userId) {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-  });
+  const user = await userRepository.findById(userId);
 
   if (!user || !user.isActive) {
     throw ApiError.unauthorized('Akun tidak ditemukan atau sudah dinonaktifkan');
   }
 
   return sanitizeUser(user);
+}
+
+export async function changePassword({ userId, currentPassword, newPassword }) {
+  const user = await userRepository.findById(userId);
+  if (!user || !user.isActive || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    throw ApiError.badRequest('Password saat ini tidak benar');
+  }
+  await userRepository.updateById(userId, { passwordHash: await bcrypt.hash(newPassword, 12) });
 }

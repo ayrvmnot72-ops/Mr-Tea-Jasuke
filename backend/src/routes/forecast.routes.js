@@ -8,12 +8,13 @@ import {
 } from '../validators/forecast.validator.js';
 import * as forecastController from '../controllers/forecast.controller.js';
 import { ROLES } from '../utils/constants.js';
+import { aiLimiter } from '../middlewares/rateLimiter.js';
 
 const router = Router();
 
 router.use(auth, requireRole(ROLES.OWNER));
 
-router.post('/', validate(createForecastSchema), forecastController.createForecast);
+router.post('/', aiLimiter, validate(createForecastSchema), forecastController.createForecast);
 router.get(
   '/history',
   validate(listForecastHistorySchema),

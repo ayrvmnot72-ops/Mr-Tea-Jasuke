@@ -56,3 +56,12 @@ export async function getStockMovements(req, res, next) {
     return next(err);
   }
 }
+
+export const getDailyStock = async (req, res, next) => {
+  try {
+    const data = await stockService.getDailyStockSummary(req.query);
+    return sendSuccess(res, { message: 'Ringkasan stok harian berhasil diambil', data });
+  } catch (err) {
+    next(err);
+  }
+};
