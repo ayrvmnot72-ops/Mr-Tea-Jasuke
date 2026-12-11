@@ -84,3 +84,16 @@ export function kategoriSelisih(selisih: number | null, toleransi: number): "kos
   if (selisih === 0) return "sesuai"
   return melewatiToleransi(selisih, toleransi) ? "lewat" : "selisih"
 }
+
+/**
+ * Petakan nilai ke satu dari 5 tingkat skala hijau (DSB-02).
+ * Nilai tidak valid, data kosong, atau semua nilai identik (max <= min)
+ * dikembalikan ke tingkat 0 agar grafik tidak memakai warna menyesatkan.
+ */
+export function tingkatWarna(nilai: number, min: number, max: number): number {
+  if (!Number.isFinite(nilai)) return 0
+  if (max <= min) return 0
+  const rasio = (nilai - min) / (max - min)
+  if (!Number.isFinite(rasio)) return 0
+  return Math.min(4, Math.max(0, Math.floor(rasio * 5)))
+}

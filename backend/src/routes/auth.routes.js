@@ -10,5 +10,7 @@ const router = Router();
 router.post('/login', loginLimiter, validate(loginSchema), authController.login);
 router.get('/me', auth, authController.getMe);
 router.put('/password', auth, validate(changePasswordSchema), authController.changePassword);
+// Token JWT stateless; logout murni memberi balasan agar klien bisa membersihkan sesi.
+router.post('/logout', auth, (_req, res) => res.status(204).end());
 
 export default router;

@@ -1,6 +1,6 @@
 import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from "axios"
 import { env } from "@/lib/env"
-import { toApiError } from "@/lib/api-error"
+import { ApiError, pesanGalat, toApiError } from "@/lib/api-error"
 import { useAuth } from "@/stores/auth-store"
 import { useUi } from "@/stores/ui-store"
 
@@ -37,17 +37,28 @@ http.interceptors.request.use((config: Config) => {
   return config
 })
 
-/** Envelope backend: { success, message, data, errors }. Sukses unwrap `data`, gagal toApiError. */
 http.interceptors.response.use(
   (res: AxiosResponse) => {
     bersihkanTimer(res.config as Config)
+    // Buka dua bentuk amplop: lama { status, message, data } dan
+    // baru { success, message, data, errors } sesuai OpenAPI backend.
     const body = res.data
-    if (body && typeof body === "object" && "success" in body) {
+    const beramplop =
+      body && typeof body === "object" && !Array.isArray(body) && "data" in body && ("success" in body || "status" in body)
+    if (beramplop) {
       if (body.success === false) {
-        const apiErr = toApiError({ response: { data: body } } as unknown)
-        return Promise.reject(apiErr)
+        return Promise.reject(
+          new ApiError({
+            status: res.status,
+            code: body.code ?? `HTTP_${res.status}`,
+            message: body.message ?? pesanGalat(new Error("Galat tak dikenal")),
+            fieldErrors: body.errors,
+            requestId: body.requestId,
+            data: body.data,
+          }),
+        )
       }
-      res.data = body.data ?? null
+      res.data = body.data
     }
     return res
   },
@@ -55,7 +66,18 @@ http.interceptors.response.use(
     bersihkanTimer(err.config as Config)
     const apiErr = toApiError(err)
     const isLogin = String(err.config?.url ?? "").includes("/auth/login")
-    if (apiErr.status === 401 && !isLogin) onUnauthorized?.()
+    if (apiErr.status === 401 && !isLogin) {
+      // Sesi tidak valid/ kadaluarsa: bersihkan token + arahkan ke login agar tidak fail diam-diam di tengah shift.
+      useAuth.getState().keluar()
+      onUnauthorized?.()
+    }
     return Promise.reject(apiErr)
   },
 )
+
+// Perbandingan statis langsung ke import.meta.env agar Vite membuang cabang ini saat VITE_USE_MOCK
+// bukan "true". Dengan begitu kode mock dan akun demo tidak ikut ke dist/ produksi.
+if (import.meta.env.VITE_USE_MOCK === "true") {
+  const { mockAdapter } = await import("@/mocks/adapter")
+  http.defaults.adapter = mockAdapter
+}

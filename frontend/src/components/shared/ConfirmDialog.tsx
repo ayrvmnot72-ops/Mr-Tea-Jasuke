@@ -13,9 +13,11 @@ interface Props {
   onConfirm: () => void
   pending?: boolean
   destructive?: boolean
+  /** Isi tambahan (mis. input alasan) di antara deskripsi dan tombol. */
+  children?: React.ReactNode
 }
 
-export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, onConfirm, pending, destructive }: Props) {
+export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, onConfirm, pending, destructive, children }: Props) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
@@ -23,6 +25,7 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Batal</AlertDialogCancel>
           <AlertDialogAction
@@ -31,7 +34,7 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
               onConfirm()
             }}
             disabled={pending}
-            className={cn(destructive && "bg-bahaya text-destructive-foreground hover:bg-bahaya/90")}
+            className={cn(destructive && "bg-destructive text-destructive-foreground")}
           >
             {pending && <Spinner />}
             {confirmLabel}

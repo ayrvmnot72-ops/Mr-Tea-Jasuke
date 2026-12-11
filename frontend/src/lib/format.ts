@@ -43,8 +43,12 @@ export const jam = (v: string | Date) => format(toDate(v), "HH.mm")
 export const isoTanggal = (d: Date) => format(d, "yyyy-MM-dd")
 
 export const namaShiftLabel: Record<string, string> = { pagi: "Pagi", siang: "Siang", malam: "Malam" }
-export const kanalLabel: Record<string, string> = { toko: "Toko", shopee_food: "Shopee Food" }
+export const kanalLabel: Record<string, string> = { STORE: "Toko", SHOPEE_FOOD: "Shopee Food" }
 export const kategoriLabel: Record<string, string> = { teh: "Teh", jasuke: "Jasuke", lainnya: "Lainnya" }
+export const statusShiftLabel: Record<string, string> = { OPEN: "Aktif", CLOSED: "Ditutup" }
+export const statusStokLabel: Record<string, string> = { AMAN: "Aman", WASPADA: "Hampir habis", KRITIS: "Habis" }
+export const peranLabel: Record<string, string> = { OWNER: "Pemilik", EMPLOYEE: "Karyawan" }
+export const metodePembayaranLabel: Record<string, string> = { tunai: "Tunai", qris: "QRIS" }
 
 const POLA_RIBUAN = /^\d{1,3}(\.\d{3})+$/
 

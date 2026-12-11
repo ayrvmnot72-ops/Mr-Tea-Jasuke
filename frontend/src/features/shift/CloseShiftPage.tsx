@@ -28,8 +28,7 @@ function cekFisik(raw: string | undefined, row: BarisStokShift): string | null {
   const n = parseAngka(raw ?? "", { presisi: row.presisi })
   const r = stokFisikSchema.safeParse(n)
   if (!r.success) return r.error.issues[0]?.message ?? "Isi hasil hitung."
-  if (!sesuaiPresisi(n, row.presisi))
-    return row.presisi === 0 ? `Isi bilangan bulat dalam ${row.satuan}.` : `Maksimal ${row.presisi} angka di belakang koma.`
+  if (!sesuaiPresisi(n, row.presisi)) return row.presisi === 0 ? `Isi bilangan bulat dalam ${row.satuan}.` : `Maksimal ${row.presisi} angka di belakang koma.`
   return null
 }
 
@@ -69,16 +68,7 @@ function Wizard({ summary }: { summary: RekapShift }) {
         const kat = kategoriSelisih(selisih, row.toleransi)
         const pesanServer = galatServer[row.bahanId]
         const butuhCatatan = kat === "lewat" || !!pesanServer
-        return {
-          row,
-          galat,
-          nilai,
-          selisih,
-          kat,
-          butuhCatatan,
-          pesanServer,
-          catatanKosong: butuhCatatan && !(catatan[row.bahanId] ?? "").trim(),
-        }
+        return { row, galat, nilai, selisih, kat, butuhCatatan, pesanServer, catatanKosong: butuhCatatan && !(catatan[row.bahanId] ?? "").trim() }
       }),
     [summary.stok, fisik, catatan, galatServer],
   )
@@ -98,21 +88,12 @@ function Wizard({ summary }: { summary: RekapShift }) {
       {
         id,
         data: {
-          stokFisik: rows.map((r) => ({
-            bahanId: r.row.bahanId,
-            jumlah: r.nilai!,
-            catatan: (catatan[r.row.bahanId] ?? "").trim() || undefined,
-          })),
-          catatanShift: (draft?.catatanShift ?? "").trim() || undefined,
-          durasiTutupDetik: Math.round((Date.now() - (draft?.mulai ?? Date.now())) / 1000),
+          stokFisik: rows.map((r) => ({ bahanId: r.row.bahanId, jumlah: r.nilai! })),
         },
       },
       {
         onSuccess: (rekap) => {
-          toast.success(`Shift ${namaShiftLabel[rekap.nama]} ditutup`, {
-            id: t,
-            description: rekap.rekapHarianDibuat ? "Rekap harian sudah dibuat." : "Rekap shift tersimpan.",
-          })
+          toast.success(`Shift ${namaShiftLabel[rekap.nama]} ditutup`, { id: t, description: rekap.rekapHarianDibuat ? "Rekap harian sudah dibuat." : "Rekap shift tersimpan." })
           setKonfirmasi(false)
           buang(id)
           navigate(`/shift/${rekap.shiftId}/rekap`, { replace: true, state: { baruDitutup: true } })
@@ -124,10 +105,10 @@ function Wizard({ summary }: { summary: RekapShift }) {
           const dariServer: Record<string, string> = {}
           let adaGalatJumlah = false
           for (const f of err.fieldErrors) {
-            const m = /^stokFisik.(d+).(catatan|jumlah)$/.exec(f.field)
+            const m = /^(?:counts|stokFisik)\.(\d+)\.(?:physicalStock|jumlah|catatan)$/.exec(f.field)
             const bahanId = m ? rows[Number(m[1])]?.row.bahanId : undefined
             if (!bahanId) continue
-            if (m![2] === "catatan") dariServer[bahanId] = f.message
+            if (f.field.endsWith(".catatan")) dariServer[bahanId] = f.message
             else adaGalatJumlah = true
           }
           if (Object.keys(dariServer).length) setGalatServer((g) => ({ ...g, ...dariServer }))
@@ -143,10 +124,7 @@ function Wizard({ summary }: { summary: RekapShift }) {
 
   return (
     <div className="max-w-4xl">
-      <PageHeader
-        title={`Tutup Shift ${namaShiftLabel[summary.nama]}`}
-        description={`Dibuka ${summary.dibukaOleh} pukul ${jam(summary.dibukaPada)}`}
-      />
+      <PageHeader title={`Tutup Shift ${namaShiftLabel[summary.nama]}`} description={`Dibuka ${summary.dibukaOleh} pukul ${jam(summary.dibukaPada)}`} />
       <StepIndicator steps={LANGKAH} current={langkah} />
 
       {langkah === 0 && (
@@ -165,21 +143,15 @@ function Wizard({ summary }: { summary: RekapShift }) {
                 {summary.barangMasuk.map((b, i) => (
                   <li key={i} className="flex justify-between gap-3 px-4 py-2.5 text-sm">
                     <span>{b.namaBahan}</span>
-                    <span className="num font-semibold">
-                      +{angka(b.jumlah, 2)} {b.satuan} <span className="font-normal text-muted-foreground">pukul {jam(b.waktu)}</span>
-                    </span>
+                    <span className="num font-semibold">+{angka(b.jumlah, 2)} {b.satuan} <span className="font-normal text-muted-foreground">pukul {jam(b.waktu)}</span></span>
                   </li>
                 ))}
               </ul>
             )}
           </Panel>
-          <p className="text-sm text-muted-foreground">
-            Pastikan semua pesanan sudah tercatat sebelum menghitung stok. Pesanan yang masuk setelah hitungan akan membuat selisih.
-          </p>
+          <p className="text-sm text-muted-foreground">Pastikan semua pesanan sudah tercatat sebelum menghitung stok. Pesanan yang masuk setelah hitungan akan membuat selisih.</p>
           <div className="flex justify-end">
-            <Button size="lg" className="h-12 w-full text-base sm:w-auto" onClick={() => ke(1)}>
-              Mulai hitung stok
-            </Button>
+            <Button size="lg" className="h-12 w-full text-base sm:w-auto" onClick={() => ke(1)}>Mulai hitung stok</Button>
           </div>
         </div>
       )}
@@ -189,13 +161,9 @@ function Wizard({ summary }: { summary: RekapShift }) {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <p className="flex items-center gap-1 text-sm">
               Hitung isi rak, lalu tulis hasilnya.
-              <HelpTooltip istilah="Stok fisik">
-                {ISTILAH.stokFisik} Angka sistem disembunyikan agar hitungan tidak terpengaruh.
-              </HelpTooltip>
+              <HelpTooltip istilah="Stok fisik">{ISTILAH.stokFisik} Angka sistem disembunyikan agar hitungan tidak terpengaruh.</HelpTooltip>
             </p>
-            <p className="num text-sm font-semibold" aria-live="polite">
-              {terisi} dari {rows.length} bahan terisi
-            </p>
+            <p className="num text-sm font-semibold" aria-live="polite">{terisi} dari {rows.length} bahan terisi</p>
           </div>
           <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
             <div className="h-full rounded-full bg-teh transition-[width]" style={{ width: `${(terisi / rows.length) * 100}%` }} />
@@ -206,9 +174,7 @@ function Wizard({ summary }: { summary: RekapShift }) {
               const ada = (fisik[row.bahanId] ?? "") !== ""
               return (
                 <li key={row.bahanId} className={cn("rounded-xl border bg-card p-3", tampil && "border-bahaya/60")}>
-                  <Label htmlFor={`f-${row.bahanId}`} className="text-[0.95rem] font-semibold">
-                    {row.namaBahan}
-                  </Label>
+                  <Label htmlFor={`f-${row.bahanId}`} className="text-[0.95rem] font-semibold">{row.namaBahan}</Label>
                   <div className="mt-2 flex items-center gap-2">
                     <Input
                       id={`f-${row.bahanId}`}
@@ -228,34 +194,25 @@ function Wizard({ summary }: { summary: RekapShift }) {
                     <span className="w-12 shrink-0 text-sm text-muted-foreground">{row.satuan}</span>
                   </div>
                   {tampil ? (
-                    <p id={`fe-${row.bahanId}`} className="mt-1.5 text-sm text-bahaya">
-                      {galat}
-                    </p>
+                    <p id={`fe-${row.bahanId}`} className="mt-1.5 text-sm text-bahaya">{galat}</p>
                   ) : ada && galat ? (
                     <p className="mt-1.5 text-sm text-warn">{galat}</p>
                   ) : ada ? (
-                    <p className="num mt-1.5 text-sm text-muted-foreground">
-                      {terbaca(fisik[row.bahanId] ?? "", { presisi: row.presisi, satuan: row.satuan })}
-                    </p>
+                    <p className="num mt-1.5 text-sm text-muted-foreground">{terbaca(fisik[row.bahanId] ?? "", { presisi: row.presisi, satuan: row.satuan })}</p>
                   ) : null}
                 </li>
               )
             })}
           </ul>
           <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-            <Button variant="ghost" onClick={() => ke(0)}>
-              <ArrowLeft />
-              Kembali
-            </Button>
+            <Button variant="ghost" onClick={() => ke(0)}><ArrowLeft />Kembali</Button>
             <Button
               size="lg"
               className="h-12 text-base"
               onClick={() => {
                 if (!semuaTerisi) {
                   setTampilGalat(true)
-                  toast.error("Masih ada bahan yang belum diisi", {
-                    description: `${rows.length - terisi} bahan perlu hasil hitung yang valid.`,
-                  })
+                  toast.error("Masih ada bahan yang belum diisi", { description: `${rows.length - terisi} bahan perlu hasil hitung yang valid.` })
                   return
                 }
                 ke(2)
@@ -273,100 +230,55 @@ function Wizard({ summary }: { summary: RekapShift }) {
             Selisih = stok fisik dikurangi stok tercatat.
             <HelpTooltip istilah="Toleransi">{ISTILAH.toleransi}</HelpTooltip>
           </div>
+          <p role="note" className="mb-3 rounded-lg border border-warn/40 bg-warn-muda/40 px-3 py-2 text-xs text-foreground">
+            Hanya angka stok fisik yang dikirim ke server. Catatan selisih dan catatan shift bersifat lokal untuk sesi ini dan tidak tersimpan di server.
+          </p>
           <ul className="grid gap-2">
             {rows.map(({ row, nilai, selisih, kat, butuhCatatan, pesanServer, catatanKosong }) => (
-              <li
-                key={row.bahanId}
-                className={cn("rounded-xl border bg-card p-3.5", kat === "lewat" && "border-bahaya/40 bg-bahaya-muda/30")}
-              >
+              <li key={row.bahanId} className={cn("rounded-xl border bg-card p-3.5", kat === "lewat" && "border-bahaya/40 bg-bahaya-muda/30")}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <p className="font-semibold">{row.namaBahan}</p>
                   <SelisihBadge kategori={kat} />
                 </div>
                 <dl className="num mt-2 grid grid-cols-3 gap-2 text-sm">
-                  <div>
-                    <dt className="text-muted-foreground">Tercatat</dt>
-                    <dd className="font-medium">
-                      {angka(row.tercatat, Math.max(row.presisi, 2))} {row.satuan}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">Fisik</dt>
-                    <dd className="font-medium">
-                      {nilai !== null ? angka(nilai, row.presisi) : "-"} {row.satuan}
-                    </dd>
-                  </div>
+                  <div><dt className="text-muted-foreground">Tercatat</dt><dd className="font-medium">{angka(row.tercatat, Math.max(row.presisi, 2))} {row.satuan}</dd></div>
+                  <div><dt className="text-muted-foreground">Fisik</dt><dd className="font-medium">{nilai !== null ? angka(nilai, row.presisi) : "-"} {row.satuan}</dd></div>
                   <div>
                     <dt className="text-muted-foreground">Selisih</dt>
-                    <dd
-                      className={cn(
-                        "font-bold",
-                        kat === "lewat" && "text-bahaya",
-                        kat === "selisih" && "text-warn",
-                        kat === "sesuai" && "text-ok-foreground",
-                      )}
-                    >
-                      {selisih !== null ? bertanda(selisih, Math.max(row.presisi, 2)) : "-"}
-                    </dd>
+                    <dd className={cn("font-bold", kat === "lewat" && "text-bahaya", kat === "selisih" && "text-warn", kat === "sesuai" && "text-ok")}>{selisih !== null ? bertanda(selisih, Math.max(row.presisi, 2)) : "-"}</dd>
                   </div>
                 </dl>
                 {butuhCatatan && (
                   <div className="mt-3 grid gap-1.5">
-                    <Label htmlFor={`c-${row.bahanId}`} className="text-sm">
-                      Catatan selisih (wajib, toleransi {angka(row.toleransi, Math.max(row.presisi, 2))} {row.satuan})
-                    </Label>
+                    <Label htmlFor={`c-${row.bahanId}`} className="text-sm">Catatan selisih lokal (toleransi {angka(row.toleransi, Math.max(row.presisi, 2))} {row.satuan}, tidak dikirim ke server)</Label>
                     <Input
                       id={`c-${row.bahanId}`}
                       value={catatan[row.bahanId] ?? ""}
                       maxLength={120}
                       onChange={(e) => setCatatan(id, row.bahanId, e.target.value)}
                       placeholder="Contoh: tumpah saat isi ulang wadah"
-                      aria-invalid={catatanKosong}
+                      aria-invalid={!!pesanServer && catatanKosong}
                       aria-describedby={pesanServer ? `cs-${row.bahanId}` : undefined}
                       className="h-10 bg-background"
                     />
-                    {pesanServer && catatanKosong && (
-                      <p id={`cs-${row.bahanId}`} className="text-sm text-bahaya">
-                        {pesanServer}
-                      </p>
-                    )}
+                    {pesanServer && catatanKosong && <p id={`cs-${row.bahanId}`} className="text-sm text-bahaya">{pesanServer}</p>}
                   </div>
                 )}
               </li>
             ))}
           </ul>
           <div className="mt-4 grid gap-1.5">
-            <Label htmlFor="catatan-shift">
-              Catatan shift <span className="font-normal text-muted-foreground">(opsional)</span>
-            </Label>
-            <Textarea
-              id="catatan-shift"
-              value={draft?.catatanShift ?? ""}
-              onChange={(e) => ubah(id, { catatanShift: e.target.value })}
-              rows={3}
-              placeholder="Contoh: mesin sealer sempat macet pukul 11.00"
-              aria-invalid={!!catatanShiftGalat}
-              className="bg-card"
-            />
-            <p className={cn("num text-right text-xs", catatanShiftGalat ? "text-bahaya" : "text-muted-foreground")}>
-              {(draft?.catatanShift ?? "").length}/300
-            </p>
+            <Label htmlFor="catatan-shift">Catatan shift <span className="font-normal text-muted-foreground">(opsional, lokal saja)</span></Label>
+            <Textarea id="catatan-shift" value={draft?.catatanShift ?? ""} onChange={(e) => ubah(id, { catatanShift: e.target.value })} rows={3} placeholder="Contoh: mesin sealer sempat macet pukul 11.00" aria-invalid={!!catatanShiftGalat} className="bg-card" />
+            <p className={cn("num text-right text-xs", catatanShiftGalat ? "text-bahaya" : "text-muted-foreground")}>{(draft?.catatanShift ?? "").length}/300</p>
           </div>
           <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <Button variant="ghost" onClick={() => ke(1)}>
-              <ArrowLeft />
-              Ubah hitungan
-            </Button>
+            <Button variant="ghost" onClick={() => ke(1)}><ArrowLeft />Ubah hitungan</Button>
             <div className="flex flex-col items-stretch gap-1 sm:items-end">
-              <Button
-                size="lg"
-                className="h-12 text-base"
-                disabled={!semuaTerisi || kurangCatatan > 0 || !!catatanShiftGalat || !online || tutup.isPending}
-                onClick={() => setKonfirmasi(true)}
-              >
+              <Button size="lg" className="h-12 text-base" disabled={!semuaTerisi || !!catatanShiftGalat || !online || tutup.isPending} onClick={() => setKonfirmasi(true)}>
                 Tutup Shift
               </Button>
-              {kurangCatatan > 0 && <p className="text-sm text-bahaya">{kurangCatatan} bahan perlu catatan selisih.</p>}
+              {kurangCatatan > 0 && <p className="text-xs text-muted-foreground">{kurangCatatan} bahan melewati toleransi (catatan opsional, tidak terkirim ke server).</p>}
             </div>
           </div>
         </div>
@@ -387,7 +299,7 @@ function Wizard({ summary }: { summary: RekapShift }) {
 
 function Stat({ label, nilai }: { label: string; nilai: string }) {
   return (
-    <div className="rounded-xl border bg-card px-3.5 py-3">
+    <div className="cursor-default rounded-xl border bg-card px-3.5 py-3">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="num mt-0.5 text-lg font-bold">{nilai}</p>
     </div>

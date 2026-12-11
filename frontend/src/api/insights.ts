@@ -1,66 +1,87 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { http } from "@/lib/axios"
-import type { DampakFitur, MetrikModel, RingkasanRekapHarian, RiwayatPemakaian } from "@/types/domain"
-import { mapChat, mapChatHistory, mapPerkiraan, mapRekapHarian } from "./mappers"
+import {
+  idBahan,
+  mapPesanChat,
+  mapPerkiraan,
+  parseNumericId,
+  type ChatResponseDto,
+  type ForecastResultDto,
+  type InferenceLogDto,
+  type StockMovementDto,
+} from "@/api/mappers"
+import type { Bahan, Perkiraan, RiwayatPemakaian } from "@/types/domain"
 import { qk } from "./query-keys"
 
-export function useRecaps(from: string, to: string) {
-  return useQuery({
-    queryKey: qk.recaps(from, to),
-    queryFn: () =>
-      http.get<unknown[]>("/recaps", { params: { startDate: from, endDate: to } }).then((r) =>
-        r.data.map((x): RingkasanRekapHarian => {
-          const d = mapRekapHarian(x)
-          return { tanggal: d.tanggal, status: "lengkap", omzet: d.omzet, jumlahPesanan: d.jumlahPesanan, jumlahBahanBerselisih: 0 }
-        }),
-      ),
-  })
-}
+/** Rekap harian didefinisikan di operations.ts (butuh gabungan /recaps + /shifts + /ingredients). */
+export { useRecaps, useRecap } from "./operations"
 
-export function useRecap(tanggal: string | undefined) {
-  return useQuery({
-    queryKey: qk.recap(tanggal ?? ""),
-    // TODO(BACKEND-SYNC): DailyRecap tidak punya perShift/stokHarian; stokHarian kosong sampai endpoint tersedia.
-    queryFn: () => http.get<unknown>(`/recaps/${tanggal}`).then((r) => mapRekapHarian(r.data)),
-    enabled: !!tanggal,
-  })
-}
-
-/** Endpoint AI tidak di-retry berulang agar kartu galat cepat tampil (T4) */
-export function useForecast() {
+/**
+ * Perkiraan belanja: POST /forecast. Backend menyusun targetDate (H+1) sendiri,
+ * jadi FE hanya mengirim historyDays opsional (1..60) dan tidak pernah mengirim targetDate.
+ */
+export function useForecast(historyDays?: number) {
   return useQuery({
     queryKey: qk.forecast(),
-    queryFn: () => http.post<unknown>("/forecast", {}).then((r) => mapPerkiraan(r.data)),
+    queryFn: async (): Promise<Perkiraan> => {
+      const body = historyDays ? { historyDays } : {}
+      const res = await http.post<ForecastResultDto>("/forecast", body)
+      const bahan = await http.get<{ id: number; unit: string }[]>("/ingredients").then((r) => r.data)
+      const byId = new Map(bahan.map((b) => [idBahan(b.id), { satuan: b.unit as Bahan["satuan"], presisi: 0 as const }]))
+      return mapPerkiraan(res.data, byId as never)
+    },
     retry: 1,
     staleTime: 5 * 60_000,
   })
 }
 
-/** TODO(BACKEND-SYNC): /forecast/history mengembalikan riwayat ForecastResult, bukan pemakaian harian per bahan. */
+/**
+ * Riwayat pemakaian harian untuk grafik: OpenAPI /forecast/history berisi log inferensi,
+ * bukan deret pakai harian, jadi deret 14 hari diturunkan dari /stock/movements?type=SALE.
+ */
 export function useForecastHistory(bahanId: string | null) {
   return useQuery({
-    queryKey: qk.forecastHistory(bahanId ?? ""),
-    queryFn: () => http.get<RiwayatPemakaian[]>("/forecast/history", { params: { limit: 10 } }).then((r) => r.data as unknown as RiwayatPemakaian[]),
+    queryKey: [...qk.forecastHistory(14), bahanId ?? ""] as const,
+    queryFn: async (): Promise<RiwayatPemakaian[]> => {
+      const res = await http.get<{ items: StockMovementDto[] }>("/stock/movements", {
+        params: { ingredientId: parseNumericId(bahanId ?? "0"), type: "SALE" },
+      })
+      const perHari = new Map<string, number>()
+      for (const m of res.data.items) {
+        const hari = m.createdAt.slice(0, 10)
+        perHari.set(hari, (perHari.get(hari) ?? 0) + Math.abs(m.quantity))
+      }
+      return [...perHari.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([tanggal, aktual]) => ({ tanggal, aktual }))
+    },
     enabled: !!bahanId,
     retry: 1,
   })
 }
 
-/** TODO(BACKEND-SYNC): metrik evaluasi model tidak ada di OpenAPI; jangan panggil server. */
-export function useForecastMetrics() {
+/** Log inferensi forecast terakhir. */
+export function useForecastLog(limit = 10) {
   return useQuery({
-    queryKey: qk.forecastMetrics,
-    queryFn: async () => ({ model: [] as MetrikModel[], dampakFitur: [] as DampakFitur[] }),
-    enabled: false,
+    queryKey: qk.forecastHistory(limit),
+    queryFn: () =>
+      http
+        .get<InferenceLogDto[] | { items: InferenceLogDto[] }>("/forecast/history", { params: { limit } })
+        .then((r) => (Array.isArray(r.data) ? r.data : (r.data?.items ?? []))),
+    retry: 1,
   })
 }
 
-// TODO(BACKEND-SYNC): enforce chat session ownership server-side.
 export function useChatHistory(sesiId?: string) {
   return useQuery({
     queryKey: qk.chat(sesiId),
-    queryFn: () => http.get<unknown[]>("/chat/history", { params: { sessionId: sesiId } }).then((r) => r.data.flatMap(mapChatHistory)),
-    enabled: !!sesiId,
+    queryFn: () =>
+      http
+        .get<InferenceLogDto[] | { items: InferenceLogDto[] }>("/chat/history", { params: { sessionId: sesiId } })
+        .then((r) => {
+          const items = Array.isArray(r.data) ? r.data : (r.data?.items ?? [])
+          return [...items]
+            .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id - b.id))
+            .flatMap(mapPesanChat)
+        }),
     retry: 1,
   })
 }
@@ -68,8 +89,8 @@ export function useChatHistory(sesiId?: string) {
 export function useSendChat() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (b: { pesan: string; sesiId?: string }) =>
-      http.post<unknown>("/chat", { message: b.pesan, sessionId: b.sesiId }, { timeout: 30_000 }).then((r) => mapChat(r.data)),
-    onSuccess: (msg) => qc.invalidateQueries({ queryKey: qk.chat(msg.sesiId) }),
+    mutationFn: (b: { message: string; sessionId?: string }) =>
+      http.post<ChatResponseDto>("/chat", b, { timeout: 30_000 }).then((r) => r.data),
+    onSuccess: (msg) => qc.invalidateQueries({ queryKey: qk.chat(msg.sessionId) }),
   })
 }

@@ -35,14 +35,16 @@ export function SugarControl({ value = "normal", onChange, className, ukuran = "
           pindahPilihan(1)
         }
       }}
-      className={cn("inline-flex items-stretch rounded-lg border bg-card", ukuran === "sm" ? "text-xs" : "text-sm", className)}
+      className={cn(
+        "inline-flex items-stretch rounded-lg border bg-card",
+        ukuran === "sm" ? "text-xs" : "text-sm",
+        className
+      )}
     >
       {pilihan.map((p) => (
         <button
           key={p}
-          ref={(node) => {
-            refs.current[p] = node
-          }}
+          ref={(node) => { refs.current[p] = node }}
           type="button"
           role="radio"
           aria-checked={p === value}
@@ -50,7 +52,7 @@ export function SugarControl({ value = "normal", onChange, className, ukuran = "
           onClick={() => onChange(p)}
           className={cn(
             "relative grid min-h-11 flex-1 place-items-center px-2 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            p === value ? "bg-teh-muda text-teh-tua" : "hover:bg-accent",
+            p === value ? "bg-teh-muda text-teh" : "hover:bg-accent"
           )}
         >
           {p === "kurang" && "Kurang"}

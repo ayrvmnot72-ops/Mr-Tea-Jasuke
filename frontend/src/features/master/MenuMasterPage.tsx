@@ -28,11 +28,12 @@ import { pesanGalatFotoMenu } from "@/lib/menu-photo-upload"
 
 export default function MenuMasterPage() {
   const { data, isLoading, error, refetch } = useMenus()
+  const menus = data?.menus
   const status = useMenuStatus()
   const [cari, setCari] = useState("")
   const [edit, setEdit] = useState<Menu | "baru" | null>(null)
   const [nonaktif, setNonaktif] = useState<Menu | null>(null)
-  const daftar = useMemo(() => (data ?? []).filter((m) => !cari.trim() || m.nama.toLowerCase().includes(cari.trim().toLowerCase())), [data, cari])
+  const daftar = useMemo(() => (menus ?? []).filter((m) => !cari.trim() || m.nama.toLowerCase().includes(cari.trim().toLowerCase())), [menus, cari])
 
   const ubahStatus = (m: Menu, aktif: boolean) => {
     const t = toast.loading(aktif ? `Mengaktifkan ${m.nama}...` : `Menonaktifkan ${m.nama}...`)
