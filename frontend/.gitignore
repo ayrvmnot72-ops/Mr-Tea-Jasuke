@@ -23,6 +23,10 @@ dist-ssr
 *.sln
 *.sw?
 dist-preview
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
 
 # Konfigurasi lokal alat bantu dan gambar acuan desain (bukan milik tim)
 .claude/

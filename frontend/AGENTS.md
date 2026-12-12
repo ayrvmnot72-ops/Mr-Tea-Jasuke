@@ -15,10 +15,11 @@ npm run dev         # mode mock
 npm run typecheck
 npm run lint
 npm run test
+npm run test:e2e    # uji E2E Playwright terhadap dev server mock (port 5180)
 npm run build
 ```
 
-Jalankan `typecheck`, `test`, dan `build` sebelum menyatakan pekerjaan selesai.
+Jalankan `typecheck`, `test`, dan `build` sebelum menyatakan pekerjaan selesai. Uji E2E memakai Chromium dan Pixel 5; pertama kali jalankan `npx playwright install chromium`.
 
 ## Aturan arsitektur
 
@@ -71,5 +72,5 @@ Sudah selesai dengan mock: seluruh kebutuhan PRD bagian 5 kecuali yang menunggu 
 
 1. Sambungkan ke backend sungguhan per modul setelah OpenAPI final (PRD tahap 12).
 2. Ganti fixture mock dengan dataset DS.
-3. Uji end-to-end dengan Playwright (PRD 13.3) belum dibuat.
+3. Uji E2E Playwright dasar sudah ada di `e2e/` (login, shift, PoS, pembatalan, peran, navigasi, lebar 360 px). Perluas saat alur baru ditambahkan.
 4. Putuskan pembatalan pesanan (Q-03) dan penyimpanan token (Q-10).
