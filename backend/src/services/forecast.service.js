@@ -12,7 +12,7 @@ function addDaysToDateString(dateStr, days) {
   return base.toISOString().slice(0, 10);
 }
 
-async function buildForecastPayload(historyDays = 14) {
+export async function buildForecastPayload(historyDays = 14) {
   const activeIngredients = await ingredientRepository.findAllActive();
 
   const todayStr = getJakartaDateString(new Date());

@@ -1,10 +1,14 @@
+import env from '../config/env.js';
 import ApiError from '../utils/ApiError.js';
-import { ERROR_CODES, MOVEMENT_TYPES } from '../utils/constants.js';
+import { ERROR_CODES, INFERENCE_TYPES, MOVEMENT_TYPES } from '../utils/constants.js';
 import { getJakartaDateString, getJakartaDayRange } from '../utils/date.js';
 import { formatIngredient } from './ingredient.service.js';
+import { buildForecastPayload } from './forecast.service.js';
+import { requestStockRisk } from '../integrations/aiClient.js';
 import * as ingredientRepository from '../repositories/ingredient.repository.js';
 import * as shiftRepository from '../repositories/shift.repository.js';
 import * as stockRepository from '../repositories/stock.repository.js';
+import * as inferenceLogRepository from '../repositories/inferenceLog.repository.js';
 
 export function formatLowStockItem(ingredient) {
   const formatted = formatIngredient(ingredient);
@@ -56,6 +60,72 @@ export async function getLowStockItems() {
       criticalStock: item.criticalStock,
       status: item.status,
     }));
+}
+
+export async function getStockRisk({ userId }) {
+  if (!env.features.stockRiskModel) {
+    throw new ApiError({
+      statusCode: 404,
+      message: 'Fitur prediksi risiko stok tidak aktif',
+      code: ERROR_CODES.FEATURE_DISABLED,
+    });
+  }
+
+  const requestPayload = await buildForecastPayload();
+  if (requestPayload.ingredients.length === 0) {
+    return [];
+  }
+
+  try {
+    const { data: aiResponse, latencyMs } = await requestStockRisk(requestPayload);
+    const validRiskLevels = new Set(['AMAN', 'WASPADA', 'KRITIS']);
+    const validResponse =
+      Array.isArray(aiResponse) &&
+      aiResponse.every(
+        (item) =>
+          item &&
+          Number.isInteger(item.ingredientId) &&
+          item.ingredientId > 0 &&
+          validRiskLevels.has(item.riskLevel) &&
+          typeof item.probability === 'number' &&
+          Number.isFinite(item.probability) &&
+          item.probability >= 0 &&
+          item.probability <= 1
+      );
+
+    if (!validResponse) {
+      throw new ApiError({
+        statusCode: 503,
+        message: 'Format respons prediksi risiko stok tidak valid',
+        code: ERROR_CODES.AI_UNAVAILABLE,
+      });
+    }
+
+    await inferenceLogRepository.create({
+      type: INFERENCE_TYPES.STOCK_RISK,
+      userId,
+      requestPayload,
+      responsePayload: aiResponse,
+      modelName: aiResponse[0]?.modelVersion || 'risk-v1',
+      latencyMs,
+      status: 'SUCCESS',
+    });
+
+    return aiResponse;
+  } catch (err) {
+    await inferenceLogRepository.create({
+      type: INFERENCE_TYPES.STOCK_RISK,
+      userId,
+      requestPayload,
+      responsePayload: {},
+      modelName: 'risk-v1',
+      latencyMs: err.latencyMs || 0,
+      status: 'FAILED',
+      errorMessage: err.upstreamDetail || err.message,
+    });
+
+    throw err;
+  }
 }
 
 export async function recordIncomingStock({ items, userId }) {
