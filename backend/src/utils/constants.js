@@ -67,5 +67,6 @@ export const SHIFT_NUMBERS = Object.freeze([1, 2, 3]);
 
 export const INFERENCE_TYPES = Object.freeze({
   FORECAST: 'FORECAST',
+  STOCK_RISK: 'STOCK_RISK',
   CHAT: 'CHAT',
 });

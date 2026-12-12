@@ -1,0 +1,1 @@
+ALTER TYPE "InferenceType" ADD VALUE 'STOCK_RISK';

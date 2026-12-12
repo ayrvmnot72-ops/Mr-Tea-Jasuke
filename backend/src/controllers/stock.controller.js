@@ -14,6 +14,19 @@ export async function getStockStatus(_req, res, next) {
   }
 }
 
+export async function getStockRisk(req, res, next) {
+  try {
+    const items = await stockService.getStockRisk({ userId: req.user.id });
+
+    return sendSuccess(res, {
+      message: 'Prediksi risiko stok berhasil diambil',
+      data: items,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 export async function getLowStockItems(_req, res, next) {
   try {
     const items = await stockService.getLowStockItems();

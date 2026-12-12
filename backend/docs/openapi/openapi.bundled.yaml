@@ -946,11 +946,30 @@ paths:
     get:
       tags:
         - Stock
-      deprecated: true
-      summary: '[Ditunda / Opsional T13] Prediksi risiko out-of-stock (gunakan field status pada GET /stock)'
+      summary: Prediksi risiko out-of-stock per bahan aktif
+      description: Membutuhkan FEATURE_STOCK_RISK_MODEL=true dan layanan AI tersedia.
       responses:
+        '200':
+          description: Prediksi risiko per bahan
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/StockRiskItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Fitur dinonaktifkan
+        '429':
+          description: Batas permintaan AI tercapai
+        '503':
+          description: Layanan AI tidak tersedia
   /shifts:
     get:
       tags:
@@ -1593,6 +1612,10 @@ components:
     StockRiskItem:
       type: object
       description: Prediksi risiko out-of-stock dari model opsional (T13)
+      required:
+        - ingredientId
+        - riskLevel
+        - probability
       properties:
         ingredientId:
           type: integer

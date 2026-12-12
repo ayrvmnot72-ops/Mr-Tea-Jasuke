@@ -45,6 +45,7 @@ enum MovementType {
 
 enum InferenceType {
   FORECAST
+  STOCK_RISK
   CHAT
 }
 enum PaymentMethod {
