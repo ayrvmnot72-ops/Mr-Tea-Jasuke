@@ -42,7 +42,7 @@ export function ChatbotPopup() {
         aria-label={terbuka ? "Tutup Chat" : "Asisten Mr. Tea"}
         aria-expanded={terbuka}
         aria-controls="asisten-kartu"
-        className="fixed right-5 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 inline-flex h-12 items-center gap-2.5 rounded-full border border-border bg-cta px-4 text-cta-foreground shadow-melayang transition-transform hover:-translate-y-0.5 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none lg:bottom-5 motion-reduce:hover:translate-y-0"
+        className="fixed right-5 bottom-[calc(var(--fab-bottom,5.5rem)+env(safe-area-inset-bottom))] z-50 inline-flex h-12 items-center gap-2.5 rounded-full border border-border bg-cta px-4 text-cta-foreground shadow-melayang transition-transform hover:-translate-y-0.5 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none lg:bottom-5 motion-reduce:hover:translate-y-0"
       >
         <span className="relative grid size-6 shrink-0 place-items-center" aria-hidden>
           <MessageCircle
