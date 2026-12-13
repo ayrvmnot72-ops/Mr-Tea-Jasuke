@@ -159,20 +159,19 @@ export async function sendChatMessage({ userId, role, message, sessionId }) {
 /**
  * Mengambil riwayat percakapan chat dari InferenceLog.
  */
-export async function getChatHistory({ userId, sessionId, page = 1, limit = 20 }) {
-  const skip = (page - 1) * limit;
-  const where = {
-    type: INFERENCE_TYPES.CHAT,
-    userId,
-    ...(sessionId ? { sessionId } : {}),
-  };
-
-  const { total, logs } = await inferenceLogRepository.findPaginated(where, {
-    skip,
-    take: limit,
+export async function getChatHistory({ userId, sessionId }) {
+  const logs = await prisma.inferenceLog.findMany({
+    where: {
+      type: INFERENCE_TYPES.CHAT,
+      userId,
+      sessionId,
+      status: 'SUCCESS',
+    },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     select: {
       id: true,
       sessionId: true,
+      userId: true,
       requestPayload: true,
       responsePayload: true,
       modelName: true,
@@ -183,27 +182,23 @@ export async function getChatHistory({ userId, sessionId, page = 1, limit = 20 }
     },
   });
 
-  const items = logs.map((log) => ({
+  return logs.map((log) => ({
     id: log.id,
+    type: INFERENCE_TYPES.CHAT,
     sessionId: log.sessionId,
-    question: log.requestPayload?.message ?? null,
-    answer: log.responsePayload?.answer ?? null,
-    intent: log.responsePayload?.intent ?? null,
+    userId: log.userId,
+    question: log.requestPayload?.message ?? '',
+    answer: log.responsePayload?.answer ?? '',
+    intent: log.responsePayload?.intent ?? '',
     refused: Boolean(log.responsePayload?.refused),
-    sources: log.responsePayload?.sources ?? [],
+    sources: Array.isArray(log.responsePayload?.sources)
+      ? log.responsePayload.sources
+      : [],
     provider: log.modelName,
+    modelVersion: log.responsePayload?.modelVersion ?? null,
     latencyMs: log.latencyMs,
-    status: log.status,
-    errorMessage: log.errorMessage,
+    success: log.status === 'SUCCESS',
+    errorCode: log.errorMessage ?? null,
     createdAt: log.createdAt,
   }));
-
-  return {
-    items,
-    pagination: {
-      page,
-      limit,
-      total,
-    },
-  };
 }

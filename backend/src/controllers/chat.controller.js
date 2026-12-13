@@ -24,8 +24,6 @@ export async function getChatHistory(req, res, next) {
     const result = await chatService.getChatHistory({
       userId: req.user.id,
       sessionId: req.query.sessionId,
-      page: req.query.page,
-      limit: req.query.limit,
     });
 
     return sendSuccess(res, {

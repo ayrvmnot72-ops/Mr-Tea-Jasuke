@@ -5,7 +5,7 @@ export async function createForecast(req, res, next) {
   try {
     const result = await forecastService.generateForecast({
       userId: req.user.id,
-      historyDays: req.body?.historyDays,
+      targetDate: req.body?.targetDate,
     });
 
     return sendSuccess(res, {
