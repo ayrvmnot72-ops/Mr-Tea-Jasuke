@@ -1,5 +1,6 @@
 import prisma from '../config/prisma.js';
 import { requestForecast } from '../integrations/aiClient.js';
+import ApiError from '../utils/ApiError.js';
 import { getJakartaDateString, getJakartaDayRange } from '../utils/date.js';
 import {
   CHANNELS,
@@ -14,13 +15,17 @@ function addDaysToDateString(dateStr, days) {
   return base.toISOString().slice(0, 10);
 }
 
-async function buildForecastPayload(historyDays = 14) {
+export async function buildForecastPayload(historyDays = 14, requestedTargetDate) {
   const activeIngredients = await prisma.ingredient.findMany({
     where: { isActive: true },
     orderBy: { id: 'asc' },
   });
 
   const todayStr = getJakartaDateString(new Date());
+  const nextDay = addDaysToDateString(todayStr, 1);
+  if (requestedTargetDate && requestedTargetDate !== nextDay) {
+    throw ApiError.badRequest(`targetDate hanya mendukung H+1 (${nextDay})`);
+  }
   const startDateStr = addDaysToDateString(todayStr, -(historyDays - 1));
   const { start } = getJakartaDayRange(startDateStr);
   const { end } = getJakartaDayRange(todayStr);
@@ -105,11 +110,6 @@ async function buildForecastPayload(historyDays = 14) {
     };
   });
 
-  // targetDate wajib H+1 dari tanggal terakhir pada history (atau besok WIB jika history kosong)
-  const lastHistoryDate =
-    history.length > 0 ? history[history.length - 1].date : todayStr;
-  const targetDate = addDaysToDateString(lastHistoryDate, 1);
-
   const ingredients = activeIngredients.map((ing) => ({
     ingredientId: ing.id,
     ingredientCode: ing.code,
@@ -119,14 +119,14 @@ async function buildForecastPayload(historyDays = 14) {
   }));
 
   return {
-    targetDate,
+    targetDate: requestedTargetDate || nextDay,
     ingredients,
     history,
   };
 }
 
-export async function generateForecast({ userId, historyDays = 14 }) {
-  const requestPayload = await buildForecastPayload(historyDays);
+export async function generateForecast({ userId, targetDate }) {
+  const requestPayload = await buildForecastPayload(14, targetDate);
 
   try {
     const { data: aiResponse, latencyMs } = await requestForecast(requestPayload);
@@ -166,38 +166,42 @@ export async function generateForecast({ userId, historyDays = 14 }) {
   }
 }
 
-export async function getForecastHistory({ page = 1, limit = 20 }) {
+export async function getForecastHistory({ page = 1, limit = 10 }) {
   const skip = (page - 1) * limit;
 
-  const [total, logs] = await Promise.all([
-    prisma.inferenceLog.count({
-      where: { type: INFERENCE_TYPES.FORECAST },
-    }),
-    prisma.inferenceLog.findMany({
-      where: { type: INFERENCE_TYPES.FORECAST },
-      orderBy: { createdAt: 'desc' },
-      skip,
-      take: limit,
-      select: {
-        id: true,
-        userId: true,
-        requestPayload: true,
-        responsePayload: true,
-        modelName: true,
-        latencyMs: true,
-        status: true,
-        errorMessage: true,
-        createdAt: true,
-      },
-    }),
-  ]);
-
-  return {
-    items: logs,
-    pagination: {
-      page,
-      limit,
-      total,
+  const logs = await prisma.inferenceLog.findMany({
+    where: { type: INFERENCE_TYPES.FORECAST },
+    orderBy: { createdAt: 'desc' },
+    skip,
+    take: limit,
+    select: {
+      id: true,
+      userId: true,
+      requestPayload: true,
+      responsePayload: true,
+      modelName: true,
+      latencyMs: true,
+      status: true,
+      errorMessage: true,
+      createdAt: true,
     },
-  };
+  });
+
+  return logs.map((log) => ({
+    id: log.id,
+    type: INFERENCE_TYPES.FORECAST,
+    sessionId: null,
+    userId: log.userId,
+    question: null,
+    answer: null,
+    intent: null,
+    refused: false,
+    sources: [],
+    provider: log.modelName,
+    modelVersion: log.responsePayload?.modelVersion ?? null,
+    latencyMs: log.latencyMs,
+    success: log.status === 'SUCCESS',
+    errorCode: null,
+    createdAt: log.createdAt,
+  }));
 }

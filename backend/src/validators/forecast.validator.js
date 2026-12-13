@@ -1,14 +1,15 @@
 import Joi from 'joi';
+import { dateOnly } from './dateOnly.js';
 
 export const createForecastSchema = {
   body: Joi.object({
-    historyDays: Joi.number().integer().min(1).max(60).default(14),
-  }).default({ historyDays: 14 }),
+    targetDate: dateOnly('targetDate').optional(),
+  }).default({}),
 };
 
 export const listForecastHistorySchema = {
   query: Joi.object({
     page: Joi.number().integer().min(1).default(1),
-    limit: Joi.number().integer().min(1).max(100).default(20),
+    limit: Joi.number().integer().min(1).max(100).default(10),
   }),
 };

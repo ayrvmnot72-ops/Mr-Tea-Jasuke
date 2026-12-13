@@ -124,7 +124,7 @@ describe('AI Proxy Integration (/api/v1/forecast & /api/v1/chat)', () => {
         .set('Authorization', `Bearer ${ownerToken}`);
 
       expect(historyRes.status).toBe(200);
-      expect(historyRes.body.data.items.length).toBeGreaterThanOrEqual(1);
+      expect(historyRes.body.data.length).toBeGreaterThanOrEqual(1);
     });
 
     it('harus mengembalikan 503 AI_UNAVAILABLE saat FastAPI gagal dijangkau', async () => {
@@ -220,7 +220,7 @@ describe('AI Proxy Integration (/api/v1/forecast & /api/v1/chat)', () => {
         .set('Authorization', `Bearer ${ownerToken}`);
 
       expect(historyRes.status).toBe(200);
-      expect(historyRes.body.data.items).toHaveLength(2);
+      expect(historyRes.body.data).toHaveLength(2);
     });
   });
 });

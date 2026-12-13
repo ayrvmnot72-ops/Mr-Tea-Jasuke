@@ -9,8 +9,9 @@ export const sendChatSchema = {
 
 export const listChatHistorySchema = {
   query: Joi.object({
-    sessionId: Joi.string().trim().max(100).optional(),
-    page: Joi.number().integer().min(1).default(1),
-    limit: Joi.number().integer().min(1).max(100).default(20),
+    sessionId: Joi.string().trim().min(1).max(100).required().messages({
+      'any.required': 'sessionId wajib diisi',
+      'string.empty': 'sessionId tidak boleh kosong',
+    }),
   }),
 };
