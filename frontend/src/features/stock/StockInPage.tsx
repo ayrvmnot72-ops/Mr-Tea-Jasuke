@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { Plus, Trash2 } from "lucide-react"
 import { Link, useNavigate } from "react-router"
 import { toast } from "sonner"
@@ -13,7 +13,6 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Spinner } from "@/components/ui/spinner"
 import { toApiError } from "@/lib/api-error"
 import { angka, parseAngka, terbaca } from "@/lib/format"
-import { uuid } from "@/lib/uuid"
 import { cn } from "@/lib/utils"
 import { sesuaiPresisi, stockInSchema } from "@/schemas"
 import { useUi } from "@/stores/ui-store"
@@ -24,7 +23,7 @@ interface Baris {
   jumlah: string
   catatan: string
 }
-const barisBaru = (): Baris => ({ key: uuid(), bahanId: "", jumlah: "", catatan: "" })
+const barisBaru = (): Baris => ({ key: crypto.randomUUID(), bahanId: "", jumlah: "", catatan: "" })
 
 export default function StockInPage() {
   const navigate = useNavigate()
@@ -33,17 +32,6 @@ export default function StockInPage() {
   const online = useUi((s) => s.online)
   const [rows, setRows] = useState<Baris[]>([barisBaru()])
   const [errors, setErrors] = useState<Record<string, string>>({})
-  /** ID per isi form: isi yang sama memakai ID yang sama, isi yang berubah mendapat ID baru (STK-06) */
-  const idPerIsi = useRef(new Map<string, string>())
-  const idUntuk = (items: { bahanId: string; jumlah: number; catatan?: string }[]) => {
-    const kunci = JSON.stringify([...items].map((i) => [i.bahanId, i.jumlah, i.catatan ?? ""]).sort())
-    let id = idPerIsi.current.get(kunci)
-    if (!id) {
-      id = uuid()
-      idPerIsi.current.set(kunci, id)
-    }
-    return { id, kunci }
-  }
 
   const aktif = (bahan ?? []).filter((b) => b.aktif)
   const byId = new Map(aktif.map((b) => [b.id, b]))
@@ -64,9 +52,10 @@ export default function StockInPage() {
     if (Object.keys(errs).length) return
 
     const t = toast.loading("Menyimpan barang masuk...")
-    const { id: requestId, kunci } = idUntuk(items)
+    // /stock/incoming OpenAPI tidak punya clientRequestId: proteksi klik ganda cukup
+    // lock local mutation.isPending (STK-06 dihapus dari payload).
     simpan.mutate(
-      { clientRequestId: requestId, items: items as { bahanId: string; jumlah: number; catatan?: string }[] },
+      { items: items as { bahanId: string; jumlah: number; catatan?: string }[] },
       {
         onSuccess: () => {
           toast.success("Barang masuk tersimpan", { id: t, description: `${items.length} bahan bertambah stoknya.` })
@@ -74,18 +63,6 @@ export default function StockInPage() {
         },
         onError: (er) => {
           const err = toApiError(er)
-          if (err.code === "DUPLICATE_REQUEST") {
-            const lama = (Array.isArray(err.data) ? err.data : []) as { bahanId: string; jumlah: number }[]
-            const sama = lama.length === items.length && items.every((it) => lama.some((m) => m.bahanId === it.bahanId && m.jumlah === it.jumlah))
-            if (sama) {
-              toast.success("Barang masuk sudah tersimpan", { id: t })
-              navigate("/stok")
-              return
-            }
-            idPerIsi.current.set(kunci, uuid())
-            toast.error("Barang masuk ini belum disimpan", { id: t, description: "Catatan barang masuk sebelumnya sudah tersimpan. Isian ini belum disimpan. Tekan Simpan Barang Masuk lagi.", duration: Infinity })
-            return
-          }
           const fe: Record<string, string> = {}
           for (const f of err.fieldErrors) fe[f.field] = f.message
           setErrors(fe)

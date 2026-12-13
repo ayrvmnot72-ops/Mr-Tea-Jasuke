@@ -1,66 +1,72 @@
 import { describe, expect, it } from "vitest"
 import {
+  buildOrderPayload,
   mapBahan,
-  mapChat,
-  mapChatHistory,
   mapMenu,
   mapMutasi,
-  mapPengguna,
   mapPerkiraan,
+  mapPesanChat,
   mapPesanan,
   mapRekapHarian,
   mapRekapShift,
   mapShift,
+  mapUser,
 } from "../mappers"
 
 describe("OpenAPI boundary mappers", () => {
-  it("maps user correctly", () => {
+  it("memetakan user ke domain berprefix u-", () => {
     const raw = { id: 1, name: "Owner Name", username: "owner", role: "OWNER" }
-    expect(mapPengguna(raw)).toEqual({
-      id: "1",
+    expect(mapUser(raw)).toEqual({
+      id: "u-1",
       nama: "Owner Name",
       username: "owner",
       peran: "pemilik",
     })
   })
 
-  it("maps ingredient correctly", () => {
+  it("memetakan bahan beserta status dan toleransi", () => {
     const raw = {
       id: 2,
       name: "Gula",
       unit: "kg",
       currentStock: 10,
       minStock: 2,
+      criticalStock: 1,
+      isLow: false,
+      status: "AMAN",
     }
     expect(mapBahan(raw)).toMatchObject({
-      id: "2",
+      id: "b-2",
       nama: "Gula",
       satuan: "kg",
       stokSaatIni: 10,
       stokMinimum: 2,
+      toleransiSelisih: 1,
       status: "aman",
+      aktif: true,
     })
   })
 
-  it("maps menu item correctly", () => {
+  it("memetakan menu beserta kategori dan sumber takaran", () => {
     const raw = {
       id: 5,
       name: "Jasuke Manis",
-      category: "MAKANAN",
+      category: "JASUKE",
       price: 8000,
       isActive: true,
-      isAssumed: true,
+      recipeSource: "ASUMSI_RESEP" as const,
     }
     expect(mapMenu(raw)).toMatchObject({
-      id: "5",
+      id: "m-5",
       nama: "Jasuke Manis",
       kategori: "jasuke",
       harga: { toko: 8000, shopee_food: null },
       sumberTakaran: "asumsi",
+      tersedia: true,
     })
   })
 
-  it("maps stock movement correctly", () => {
+  it("memetakan mutasi stok dengan prefix mv- dan b-", () => {
     const raw = {
       id: 11,
       ingredientId: 2,
@@ -69,48 +75,53 @@ describe("OpenAPI boundary mappers", () => {
       createdAt: "2026-11-20T00:00:00.000Z",
     }
     expect(mapMutasi(raw)).toMatchObject({
-      id: "11",
-      bahanId: "2",
+      id: "mv-11",
+      bahanId: "b-2",
       jenis: "masuk",
       jumlah: 5,
     })
   })
 
-  it("maps shift correctly", () => {
+  it("memetakan shift dengan prefix s- dan nama shift", () => {
     const raw = {
       id: 7,
       date: "2026-11-22",
       shiftNumber: 1,
       status: "OPEN",
       openedById: 2,
+      openedByName: "Kasir",
       openedAt: "2026-11-22T08:00:00.000Z",
     }
     expect(mapShift(raw)).toMatchObject({
-      id: "7",
+      id: "s-7",
       nama: "pagi",
       status: "aktif",
+      dibukaOleh: { id: "u-2", nama: "Kasir" },
     })
   })
 
-  it("maps daily recap correctly", () => {
+  it("memetakan rekap harian beserta menu terjual", () => {
     const raw = {
+      id: 1,
       date: "2026-11-22",
       totalRevenue: 100000,
       totalOrders: 10,
       revenueByChannel: { STORE: 70000, SHOPEE_FOOD: 30000 },
-      topMenu: [{ menuItemId: 1, name: "Teh Ori (A)", totalQty: 5, totalRevenue: 15000 }],
+      revenueByPayment: { CASH: 60000, QRIS: 40000 },
+      topMenu: [{ menuItemId: 1, name: "Teh Ori", totalQty: 5, totalRevenue: 15000 }],
       totalStockDifference: -5,
     }
-    expect(mapRekapHarian(raw)).toMatchObject({
+    expect(mapRekapHarian(raw, [])).toMatchObject({
       tanggal: "2026-11-22",
       omzet: 100000,
       jumlahPesanan: 10,
       omzetPerKanal: { toko: 70000, shopee_food: 30000 },
-      menuTerjual: [{ menuId: "1", namaMenu: "Teh Ori (A)", jumlah: 5, omzet: 15000 }],
+      omzetPerPembayaran: { tunai: 60000, qris: 40000 },
+      menuTerjual: [{ menuId: "m-1", namaMenu: "Teh Ori", jumlah: 5, omzet: 15000 }],
     })
   })
 
-  it("maps forecast result correctly", () => {
+  it("memetakan perkiraan beserta saran beli", () => {
     const raw = {
       targetDate: "2026-11-23",
       modelVersion: "v1",
@@ -121,92 +132,163 @@ describe("OpenAPI boundary mappers", () => {
           unit: "gram",
           predictedQty: 250,
           currentStock: 100,
+          minStock: 50,
           recommendedRestock: 150,
         },
       ],
     }
     expect(mapPerkiraan(raw).items[0]).toMatchObject({
-      bahanId: "1",
+      bahanId: "b-1",
       namaBahan: "Teh",
       perkiraanKebutuhan: 250,
+      stokSaatIni: 100,
       saranBeli: 150,
     })
   })
 
-  it("maps chat response correctly", () => {
-    const raw = {
-      sessionId: "s1",
-      answer: "Halo",
-      intent: "CEK_STOK",
-      sources: ["Dokumen"],
-    }
-    expect(mapChat(raw)).toMatchObject({
-      sesiId: "s1",
-      isi: "Halo",
-      intent: "CEK_STOK",
-      sumber: [{ judul: "Dokumen" }],
-    })
-  })
-
-  it("maps order correctly", () => {
-    const raw = {
-      id: 10,
-      shiftId: 2,
-      createdById: 3,
-      channel: "STORE",
-      totalAmount: 16000,
-      items: [
-        { id: 1, orderId: 10, menuItemId: 1, menuName: "Teh Ori (A)", quantity: 2, unitPrice: 3000, subtotal: 6000 },
-        { id: 2, orderId: 10, menuItemId: 2, menuName: "Jasuke Manis", quantity: 1, unitPrice: 10000, subtotal: 10000 },
-      ],
-    }
-    expect(mapPesanan(raw)).toMatchObject({
-      id: "10",
-      nomor: "10",
-      shiftId: "2",
-      kanal: "toko",
-      items: [
-        { menuId: "1", namaMenu: "Teh Ori (A)", jumlah: 2, hargaSatuan: 3000, subtotal: 6000 },
-        { menuId: "2", namaMenu: "Jasuke Manis", jumlah: 1, hargaSatuan: 10000, subtotal: 10000 },
-      ],
-      total: 16000,
-      dibuatOleh: { id: "3", nama: "3" },
-    })
-  })
-
-  it("maps chat history to user question then assistant answer", () => {
+  it("memetakan pesan chat dari log inferensi (setiap log punya question + answer)", () => {
     const raw = {
       id: 42,
+      type: "CHAT" as const,
       sessionId: "sess-1",
+      userId: 1,
       question: "Stok teh berapa?",
       answer: "Sisa stok teh 2000 gram.",
       intent: "CEK_STOK",
-      sources: ["Database Stok Real-Time"],
+      refused: false,
+      sources: [{ type: "DATABASE", title: "Database Stok Real-Time" }],
+      provider: "GEMINI",
+      latencyMs: 900,
       createdAt: "2026-11-22T10:00:00.000Z",
     }
-    const [userMsg, assistantMsg] = mapChatHistory(raw)
-    expect(userMsg).toMatchObject({
+    const pesan = mapPesanChat(raw)
+    expect(pesan).toHaveLength(2)
+    expect(pesan[0]).toMatchObject({
+      id: "42-q",
       sesiId: "sess-1",
       peran: "pengguna",
       isi: "Stok teh berapa?",
       waktu: "2026-11-22T10:00:00.000Z",
     })
-    expect(assistantMsg).toMatchObject({
+    expect(pesan[1]).toMatchObject({
+      id: "42-a",
       sesiId: "sess-1",
       peran: "asisten",
       isi: "Sisa stok teh 2000 gram.",
       intent: "CEK_STOK",
       sumber: [{ judul: "Database Stok Real-Time" }],
+      model: "gemini",
+      ditolak: false,
+      latensiMs: 900,
     })
   })
 
-  it("maps shift recap stockCounts to RekapShift.stok", () => {
+  it("memetakan pesan chat yang hanya punya question (tanpa answer) menjadi satu gelembung", () => {
+    const raw = {
+      id: 43,
+      type: "CHAT" as const,
+      sessionId: "sess-1",
+      userId: 1,
+      question: "Stok teh berapa?",
+      answer: null,
+      createdAt: "2026-11-22T10:00:00.000Z",
+    }
+    const pesan = mapPesanChat(raw)
+    expect(pesan).toHaveLength(1)
+    expect(pesan[0]).toMatchObject({ peran: "pengguna", isi: "Stok teh berapa?" })
+  })
+
+  it("memetakan evaluasi model dan dampak fitur dari respons POST /forecast", () => {
+    const raw = {
+      targetDate: "2026-11-23",
+      modelVersion: "v1",
+      selectedModel: "Regresi Ridge",
+      metrics: { name: "Regresi Ridge", mae: 29.4, rmse: 38.9, features: ["lag", "day_of_week"], type: "MODEL" as const },
+      modelComparison: [
+        { name: "Moving average 7 hari", mae: 41.8, rmse: 55.2, features: ["lag"], type: "BASELINE" as const },
+        { name: "Regresi Ridge", mae: 29.4, rmse: 38.9, features: ["lag", "day_of_week"], type: "MODEL" as const },
+      ],
+      predictions: [
+        {
+          ingredientId: 1,
+          ingredientName: "Teh",
+          unit: "gram",
+          predictedQty: 250,
+          currentStock: 100,
+          minStock: 50,
+          recommendedRestock: 150,
+        },
+      ],
+    }
+    const perkiraan = mapPerkiraan(raw)
+    expect(perkiraan.versiModel).toBe("v1")
+    expect(perkiraan.evaluasi?.model).toHaveLength(2)
+    expect(perkiraan.evaluasi?.model[1]).toMatchObject({ nama: "Regresi Ridge", mae: 29.4, rmse: 38.9, terbaik: true })
+    expect(perkiraan.evaluasi?.model[0]).toMatchObject({ nama: "Moving average 7 hari", terbaik: false })
+    expect(perkiraan.evaluasi?.dampakFitur).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ fitur: "lag", maeTanpa: 41.8, maeDengan: 29.4, rmseTanpa: 55.2, rmseDengan: 38.9 }),
+        expect.objectContaining({ fitur: "hari_dalam_minggu", maeTanpa: 0, maeDengan: 29.4, rmseTanpa: 0, rmseDengan: 38.9 }),
+      ]),
+    )
+  })
+
+  it("tidak membuat evaluasi bila modelComparison tidak ada di respons", () => {
+    const raw = {
+      targetDate: "2026-11-23",
+      predictions: [
+        {
+          ingredientId: 1,
+          ingredientName: "Teh",
+          unit: "gram",
+          predictedQty: 250,
+          currentStock: 100,
+          minStock: 50,
+          recommendedRestock: 150,
+        },
+      ],
+    }
+    const perkiraan = mapPerkiraan(raw)
+    expect(perkiraan.evaluasi).toBeUndefined()
+  })
+
+  it("memetakan pesanan beserta metode pembayaran", () => {
+    const raw = {
+      id: 10,
+      shiftId: 2,
+      createdById: 3,
+      channel: "STORE",
+      paymentMethod: "QRIS",
+      status: "COMPLETED" as const,
+      totalAmount: 16000,
+      createdAt: "2026-11-22T10:00:00.000Z",
+      items: [
+        { id: 1, menuItemId: 1, menuName: "Teh Ori", quantity: 2, unitPrice: 3000, subtotal: 6000 },
+        { id: 2, menuItemId: 2, menuName: "Jasuke Manis", quantity: 1, unitPrice: 10000, subtotal: 10000 },
+      ],
+    }
+    expect(mapPesanan(raw)).toMatchObject({
+      id: "o-10",
+      nomor: "#10",
+      shiftId: "s-2",
+      kanal: "toko",
+      metodePembayaran: "qris",
+      total: 16000,
+      items: [
+        { menuId: "m-1", namaMenu: "Teh Ori", jumlah: 2, hargaSatuan: 3000, subtotal: 6000 },
+        { menuId: "m-2", namaMenu: "Jasuke Manis", jumlah: 1, hargaSatuan: 10000, subtotal: 10000 },
+      ],
+    })
+  })
+
+  it("memetakan stokCounts shift ke RekapShift.stok", () => {
     const raw = {
       id: 5,
       date: "2026-11-22",
       shiftNumber: 1,
       status: "CLOSED",
       openedById: 2,
+      openedByName: "Kasir",
       openedAt: "2026-11-22T08:00:00.000Z",
       closedAt: "2026-11-22T16:00:00.000Z",
       totalRevenue: 145000,
@@ -230,10 +312,9 @@ describe("OpenAPI boundary mappers", () => {
     const rekap = mapRekapShift(raw)
     expect(rekap.stok).toHaveLength(1)
     expect(rekap.stok[0]).toMatchObject({
-      bahanId: "3",
+      bahanId: "b-3",
       namaBahan: "Cup M",
       satuan: "pcs",
-      presisi: 2,
       awal: 200,
       masuk: 50,
       terpakai: 40,
@@ -241,5 +322,19 @@ describe("OpenAPI boundary mappers", () => {
       fisik: 208,
       selisih: -2,
     })
+  })
+
+  it("buildOrderPayload hanya mengirim channel, paymentMethod, items", () => {
+    const payload = buildOrderPayload(
+      { kanal: "shopee_food", metodePembayaran: "qris", items: [{ menuId: "m-3", jumlah: 2 }] },
+      { "m-3": 3 },
+    )
+    expect(payload).toEqual({
+      channel: "SHOPEE_FOOD",
+      paymentMethod: "QRIS",
+      items: [{ menuItemId: 3, quantity: 2 }],
+    })
+    expect(payload).not.toHaveProperty("clientRequestId")
+    expect(payload).not.toHaveProperty("tingkatGula")
   })
 })

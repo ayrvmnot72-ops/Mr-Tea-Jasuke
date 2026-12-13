@@ -268,6 +268,7 @@ schemas:
   StockRiskItem:
     type: object
     description: Prediksi risiko out-of-stock dari model opsional (T13)
+    required: [ingredientId, riskLevel, probability]
     properties:
       ingredientId:
         type: integer

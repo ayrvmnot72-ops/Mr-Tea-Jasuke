@@ -32,6 +32,8 @@ export const createIncomingStockSchema = {
 
 export const listStockMovementsSchema = {
   query: Joi.object({
+    page: Joi.number().integer().min(1).default(1),
+    limit: Joi.number().integer().min(1).max(100).default(20),
     ingredientId: Joi.number().integer().positive().optional().messages({
       'number.base': 'ingredientId harus berupa angka',
       'number.integer': 'ingredientId harus berupa bilangan bulat',

@@ -8,12 +8,15 @@
     "dev": "nodemon src/server.js",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand"
   },
+  "jest": {
+    "setupFiles": ["<rootDir>/tests/require-test-database.js"]
+  },
   "prisma": {
     "seed": "node prisma/seed.js"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",

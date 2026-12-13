@@ -45,6 +45,7 @@ enum MovementType {
 
 enum InferenceType {
   FORECAST
+  STOCK_RISK
   CHAT
 }
 enum PaymentMethod {
@@ -86,6 +87,7 @@ model User {
   orders       Order[]
   movements    StockMovement[]
   inferences   InferenceLog[]
+  cancelledOrders Order[]  @relation("CancelledOrders")
 }
 
 model MenuItem {
@@ -167,10 +169,13 @@ model Order {
   status        OrderStatus   @default(COMPLETED)
   totalAmount   Int
   cancelledAt   DateTime?
+  cancelledById Int?
+  cancelReason  String?
   createdAt     DateTime      @default(now())
 
   shift         Shift           @relation(fields: [shiftId], references: [id])
   createdBy     User            @relation(fields: [createdById], references: [id])
+  cancelledBy   User?           @relation("CancelledOrders", fields: [cancelledById], references: [id])
   items         OrderItem[]
   movements     StockMovement[]
 

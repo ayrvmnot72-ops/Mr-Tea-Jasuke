@@ -17,11 +17,9 @@ export const jumlahPorsiSchema = z
   .max(99, "Jumlah maksimal 99 per menu.")
 
 export const orderSchema = z.object({
-  clientRequestId: z.string().min(1),
   kanal: z.enum(["toko", "shopee_food"], { error: "Pilih kanal penjualan." }),
-  items: z
-    .array(z.object({ menuId: z.string().min(1), jumlah: jumlahPorsiSchema, tingkatGula: z.enum(["kurang", "normal", "ekstra"]).optional().describe("Tingkat gula: Kurang, Normal, atau Ekstra.") }))
-    .min(1, "Keranjang masih kosong."),
+  metodePembayaran: z.enum(["tunai", "qris"], { error: "Pilih metode pembayaran." }),
+  items: z.array(z.object({ menuId: z.string().min(1), jumlah: jumlahPorsiSchema })).min(1, "Keranjang masih kosong."),
 })
 
 /** Jumlah desimal tidak boleh melebihi presisi satuan bahan */
@@ -90,7 +88,7 @@ export type MenuValues = z.infer<typeof menuSchema>
 
 export const bahanSchema = z.object({
   nama: z.string().trim().min(1, "Nama bahan wajib diisi.").max(60, "Nama bahan maksimal 60 karakter."),
-  satuan: z.enum(["gram", "kg", "ml", "liter", "pcs"]),
+  satuan: z.enum(["gram", "kg", "ml", "liter", "pcs", "porsi"]),
   presisi: z.union([z.literal(0), z.literal(1), z.literal(2)]),
   stokMinimum: z.number({ error: "Isi stok minimum." }).min(0, "Stok minimum tidak boleh negatif."),
   toleransiSelisih: z.number({ error: "Isi toleransi." }).min(0, "Toleransi tidak boleh negatif."),

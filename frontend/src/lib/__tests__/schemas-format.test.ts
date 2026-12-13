@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { angka, bertanda, parseAngka, rupiah } from "@/lib/format"
-import { chatSchema, jumlahPorsiSchema, menuSchema, sesuaiPresisi, stockInSchema, stokFisikSchema } from "@/schemas"
+import { chatSchema, jumlahPorsiSchema, menuSchema, orderSchema, sesuaiPresisi, stockInSchema, stokFisikSchema } from "@/schemas"
 
 describe("validasi jumlah pesanan (POS-04)", () => {
   it.each([[Number.NaN], [0], [-1], [1.5], [100]])("menolak %s", (v) => {
@@ -8,6 +8,25 @@ describe("validasi jumlah pesanan (POS-04)", () => {
   })
   it.each([[1], [2], [99]])("menerima %s", (v) => {
     expect(jumlahPorsiSchema.safeParse(v).success).toBe(true)
+  })
+})
+
+describe("validasi orderSchema", () => {
+  const pesanan = {
+    kanal: "toko",
+    metodePembayaran: "tunai",
+    items: [{ menuId: "m1", jumlah: 1 }],
+  }
+  it("menerima pesanan dengan kanal, metode pembayaran, dan item valid", () => {
+    expect(orderSchema.safeParse(pesanan).success).toBe(true)
+    expect(orderSchema.safeParse({ ...pesanan, kanal: "shopee_food", metodePembayaran: "qris" }).success).toBe(true)
+  })
+  it("menolak kanal atau metode pembayaran tidak valid", () => {
+    expect(orderSchema.safeParse({ ...pesanan, kanal: "ojol" }).success).toBe(false)
+    expect(orderSchema.safeParse({ ...pesanan, metodePembayaran: "transfer" }).success).toBe(false)
+  })
+  it("menolak keranjang kosong", () => {
+    expect(orderSchema.safeParse({ ...pesanan, items: [] }).success).toBe(false)
   })
 })
 
@@ -44,6 +63,12 @@ describe("validasi master menu", () => {
   it("menolak harga desimal atau nol", () => {
     expect(menuSchema.safeParse({ ...dasar, hargaToko: 0 }).success).toBe(false)
     expect(menuSchema.safeParse({ ...dasar, hargaToko: 2500.5 }).success).toBe(false)
+  })
+  it("memvalidasi fotoUrl dan bisaAturGula", () => {
+    expect(menuSchema.safeParse({ ...dasar, bisaAturGula: true, fotoUrl: "/menu/m-teh-ori.webp" }).success).toBe(true)
+    expect(menuSchema.safeParse({ ...dasar, bisaAturGula: false, fotoUrl: "https://example.com/foto.jpg" }).success).toBe(true)
+    expect(menuSchema.safeParse({ ...dasar, bisaAturGula: true, fotoUrl: "data:image/webp;base64,xxxx" }).success).toBe(true)
+    expect(menuSchema.safeParse({ ...dasar, fotoUrl: "invalid-url" }).success).toBe(false)
   })
 })
 

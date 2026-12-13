@@ -8,12 +8,14 @@ import {
   createOrderSchema,
   listOrdersSchema,
   orderIdParamSchema,
+  cancelOrderSchema,
 } from '../validators/order.validator.js';
 
 const router = Router();
 
 router.use(auth);
 
+router.post('/:id/cancel', validate(cancelOrderSchema), orderController.cancelOrder);
 router.post('/', validate(createOrderSchema), orderController.createOrder);
 router.get('/', validate(listOrdersSchema), orderController.getOrders);
 router.post(

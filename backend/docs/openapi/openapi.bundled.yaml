@@ -2,31 +2,29 @@ openapi: 3.0.3
 info:
   title: Mr. Tea & Jasuke REST API
   version: 1.0.0
-  description: 'Kontrak API v1 antara Frontend React, Backend Express, dan layanan AI FastAPI (Tim A26-CS164).
-    Seluruh respons mengikuti amplop standar { success, message, data, errors }.
-
-    '
+  description: |
+    Kontrak API v1 antara Frontend React, Backend Express, dan layanan AI FastAPI (Tim A26-CS164). Seluruh respons mengikuti amplop standar { success, message, data, errors }.
 servers:
-- url: http://localhost:3000/api/v1
-  description: Local Development Server
-- url: https://REPLACE-ME.onrender.com/api/v1
-  description: Production (Render), ganti dengan URL backend setelah deploy
-tags:
-- name: System
-- name: Auth
-- name: Menu & Recipes
-- name: Ingredients
-- name: Orders (PoS)
-- name: Stock
-- name: Shifts & Recaps
-- name: AI Proxy
+  - url: http://localhost:3000/api/v1
+    description: Local Development Server
+  - url: https://REPLACE-ME.onrender.com/api/v1
+    description: Production (Render), ganti dengan URL backend setelah deploy
 security:
-- bearerAuth: []
+  - bearerAuth: []
+tags:
+  - name: System
+  - name: Auth
+  - name: Menu & Recipes
+  - name: Ingredients
+  - name: Orders (PoS)
+  - name: Stock
+  - name: Shifts & Recaps
+  - name: AI Proxy
 paths:
   /health:
     get:
       tags:
-      - System
+        - System
       summary: Cek status server dan koneksi database Neon
       security: []
       responses:
@@ -36,21 +34,21 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: object
-                      properties:
-                        status:
-                          type: string
-                          example: healthy
-                        database:
-                          type: string
-                          example: connected
-                        timestamp:
-                          type: string
-                          format: date-time
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          status:
+                            type: string
+                            example: healthy
+                          database:
+                            type: string
+                            example: connected
+                          timestamp:
+                            type: string
+                            format: date-time
         '503':
           description: Database tidak dapat dijangkau
           content:
@@ -60,7 +58,7 @@ paths:
   /config:
     get:
       tags:
-      - System
+        - System
       summary: Feature flag dan URL dasbor Streamlit untuk frontend
       responses:
         '200':
@@ -69,17 +67,17 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      $ref: '#/components/schemas/AppConfig'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/AppConfig'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /auth/login:
     post:
       tags:
-      - Auth
+        - Auth
       summary: Login pengguna (OWNER / EMPLOYEE)
       security: []
       requestBody:
@@ -89,8 +87,8 @@ paths:
             schema:
               type: object
               required:
-              - username
-              - password
+                - username
+                - password
               properties:
                 username:
                   type: string
@@ -105,16 +103,16 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: object
-                      properties:
-                        token:
-                          type: string
-                        user:
-                          $ref: '#/components/schemas/User'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          token:
+                            type: string
+                          user:
+                            $ref: '#/components/schemas/User'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -126,7 +124,7 @@ paths:
   /auth/me:
     get:
       tags:
-      - Auth
+        - Auth
       summary: Profil user yang sedang login
       responses:
         '200':
@@ -135,33 +133,33 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      $ref: '#/components/schemas/User'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/User'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /menu-items:
     get:
       tags:
-      - Menu & Recipes
+        - Menu & Recipes
       summary: Daftar menu aktif untuk PoS dan Data Master
       parameters:
-      - in: query
-        name: includeInactive
-        schema:
-          type: boolean
-          default: false
-      - in: query
-        name: category
-        schema:
-          $ref: '#/components/schemas/MenuCategory'
-      - in: query
-        name: search
-        description: Cari berdasarkan nama atau kode menu (tidak peka huruf besar/kecil)
-        schema:
-          type: string
+        - in: query
+          name: includeInactive
+          schema:
+            type: boolean
+            default: false
+        - in: query
+          name: category
+          schema:
+            $ref: '#/components/schemas/MenuCategory'
+        - in: query
+          name: search
+          description: Cari berdasarkan nama atau kode menu (tidak peka huruf besar/kecil)
+          schema:
+            type: string
       responses:
         '200':
           description: Daftar menu
@@ -169,18 +167,18 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: array
-                      items:
-                        $ref: '#/components/schemas/MenuItem'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/MenuItem'
         '401':
           $ref: '#/components/responses/Unauthorized'
     post:
       tags:
-      - Menu & Recipes
+        - Menu & Recipes
       summary: Tambah menu baru (Khusus OWNER)
       requestBody:
         required: true
@@ -189,9 +187,9 @@ paths:
             schema:
               type: object
               required:
-              - name
-              - category
-              - price
+                - name
+                - category
+                - price
               properties:
                 name:
                   type: string
@@ -206,14 +204,14 @@ paths:
                 priceSource:
                   type: string
                   enum:
-                  - ASLI
-                  - ASUMSI
+                    - ASLI
+                    - ASUMSI
                   default: ASUMSI
                 recipeSource:
                   type: string
                   enum:
-                  - ASUMSI_RESEP
-                  - KONFIRMASI_PIC
+                    - ASUMSI_RESEP
+                    - KONFIRMASI_PIC
                   default: ASUMSI_RESEP
       responses:
         '201':
@@ -222,11 +220,11 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      $ref: '#/components/schemas/MenuItem'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/MenuItem'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -236,14 +234,14 @@ paths:
   /menu-items/{id}:
     put:
       tags:
-      - Menu & Recipes
+        - Menu & Recipes
       summary: Ubah data menu (Khusus OWNER)
       parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: integer
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
       requestBody:
         required: true
         content:
@@ -263,13 +261,13 @@ paths:
                 priceSource:
                   type: string
                   enum:
-                  - ASLI
-                  - ASUMSI
+                    - ASLI
+                    - ASUMSI
                 recipeSource:
                   type: string
                   enum:
-                  - ASUMSI_RESEP
-                  - KONFIRMASI_PIC
+                    - ASUMSI_RESEP
+                    - KONFIRMASI_PIC
       responses:
         '200':
           description: Menu berhasil diperbarui
@@ -277,11 +275,11 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      $ref: '#/components/schemas/MenuItem'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/MenuItem'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -292,14 +290,14 @@ paths:
           $ref: '#/components/responses/NotFound'
     delete:
       tags:
-      - Menu & Recipes
+        - Menu & Recipes
       summary: Nonaktifkan menu / soft delete (Khusus OWNER)
       parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: integer
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
       responses:
         '200':
           description: Menu dinonaktifkan
@@ -307,11 +305,11 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      $ref: '#/components/schemas/MenuItem'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/MenuItem'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -321,14 +319,14 @@ paths:
   /menu-items/{id}/recipe:
     get:
       tags:
-      - Menu & Recipes
+        - Menu & Recipes
       summary: Lihat daftar takaran bahan baku suatu menu (Khusus OWNER)
       parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: integer
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
       responses:
         '200':
           description: Daftar takaran resep menu
@@ -336,13 +334,13 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: array
-                      items:
-                        $ref: '#/components/schemas/RecipeItem'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/RecipeItem'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -351,14 +349,14 @@ paths:
           $ref: '#/components/responses/NotFound'
     put:
       tags:
-      - Menu & Recipes
+        - Menu & Recipes
       summary: Simpan atau perbarui takaran resep menu secara utuh (Khusus OWNER)
       parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: integer
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
       requestBody:
         required: true
         content:
@@ -366,15 +364,15 @@ paths:
             schema:
               type: object
               required:
-              - recipes
+                - recipes
               properties:
                 recipes:
                   type: array
                   items:
                     type: object
                     required:
-                    - ingredientId
-                    - quantity
+                      - ingredientId
+                      - quantity
                     properties:
                       ingredientId:
                         type: integer
@@ -388,13 +386,13 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: array
-                      items:
-                        $ref: '#/components/schemas/RecipeItem'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/RecipeItem'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -406,7 +404,7 @@ paths:
   /ingredients:
     get:
       tags:
-      - Ingredients
+        - Ingredients
       summary: Daftar bahan baku beserta stok saat ini dan minStock
       responses:
         '200':
@@ -415,18 +413,18 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: array
-                      items:
-                        $ref: '#/components/schemas/Ingredient'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Ingredient'
         '401':
           $ref: '#/components/responses/Unauthorized'
     post:
       tags:
-      - Ingredients
+        - Ingredients
       summary: Tambah bahan baku baru (Khusus OWNER)
       requestBody:
         required: true
@@ -435,11 +433,11 @@ paths:
             schema:
               type: object
               required:
-              - name
-              - unit
-              - currentStock
-              - minStock
-              - criticalStock
+                - name
+                - unit
+                - currentStock
+                - minStock
+                - criticalStock
               properties:
                 code:
                   type: string
@@ -473,11 +471,11 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      $ref: '#/components/schemas/Ingredient'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Ingredient'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -487,14 +485,14 @@ paths:
   /ingredients/{id}:
     put:
       tags:
-      - Ingredients
+        - Ingredients
       summary: Ubah data bahan baku (Khusus OWNER)
       parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: integer
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
       requestBody:
         required: true
         content:
@@ -526,11 +524,11 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      $ref: '#/components/schemas/Ingredient'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Ingredient'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -541,14 +539,14 @@ paths:
           $ref: '#/components/responses/NotFound'
     delete:
       tags:
-      - Ingredients
+        - Ingredients
       summary: Hapus bahan baku (Khusus OWNER)
       parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: integer
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
       responses:
         '200':
           description: Bahan baku dihapus
@@ -565,7 +563,7 @@ paths:
   /orders:
     post:
       tags:
-      - Orders (PoS)
+        - Orders (PoS)
       summary: Catat pesanan baru & potong stok bahan baku otomatis dalam satu transaksi DB
       requestBody:
         required: true
@@ -574,15 +572,15 @@ paths:
             schema:
               type: object
               required:
-              - channel
-              - paymentMethod
-              - items
+                - channel
+                - paymentMethod
+                - items
               properties:
                 channel:
                   type: string
                   enum:
-                  - STORE
-                  - SHOPEE_FOOD
+                    - STORE
+                    - SHOPEE_FOOD
                 paymentMethod:
                   $ref: '#/components/schemas/PaymentMethod'
                 items:
@@ -591,8 +589,8 @@ paths:
                   items:
                     type: object
                     required:
-                    - menuItemId
-                    - quantity
+                      - menuItemId
+                      - quantity
                     properties:
                       menuItemId:
                         type: integer
@@ -606,18 +604,18 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: object
-                      properties:
-                        order:
-                          $ref: '#/components/schemas/Order'
-                        lowStock:
-                          type: array
-                          items:
-                            $ref: '#/components/schemas/LowStockItem'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          order:
+                            $ref: '#/components/schemas/Order'
+                          lowStock:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/LowStockItem'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -630,39 +628,39 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
     get:
       tags:
-      - Orders (PoS)
+        - Orders (PoS)
       summary: Riwayat pesanan dengan filter dan pagination
       parameters:
-      - in: query
-        name: date
-        schema:
-          type: string
-          format: date
-      - in: query
-        name: shiftId
-        schema:
-          type: integer
-      - in: query
-        name: channel
-        schema:
-          type: string
-          enum:
-          - STORE
-          - SHOPEE_FOOD
-      - in: query
-        name: paymentMethod
-        schema:
-          $ref: '#/components/schemas/PaymentMethod'
-      - in: query
-        name: page
-        schema:
-          type: integer
-          default: 1
-      - in: query
-        name: limit
-        schema:
-          type: integer
-          default: 20
+        - in: query
+          name: date
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: shiftId
+          schema:
+            type: integer
+        - in: query
+          name: channel
+          schema:
+            type: string
+            enum:
+              - STORE
+              - SHOPEE_FOOD
+        - in: query
+          name: paymentMethod
+          schema:
+            $ref: '#/components/schemas/PaymentMethod'
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
       responses:
         '200':
           description: Daftar riwayat pesanan
@@ -670,18 +668,18 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: object
-                      properties:
-                        items:
-                          type: array
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
                           items:
-                            $ref: '#/components/schemas/Order'
-                        pagination:
-                          $ref: '#/components/schemas/Pagination'
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/Order'
+                          pagination:
+                            $ref: '#/components/schemas/Pagination'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -689,14 +687,14 @@ paths:
   /orders/{id}:
     get:
       tags:
-      - Orders (PoS)
+        - Orders (PoS)
       summary: Detail satu pesanan beserta rincian item
       parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: integer
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
       responses:
         '200':
           description: Detail pesanan
@@ -704,11 +702,11 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      $ref: '#/components/schemas/Order'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Order'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -716,14 +714,14 @@ paths:
   /orders/{id}/cancel:
     post:
       tags:
-      - Orders (PoS)
-      summary: Batalkan pesanan, kembalikan stok bahan baku dalam satu transaksi DB (Khusus OWNER)
+        - Orders (PoS)
+      summary: Batalkan pesanan & kembalikan stok bahan baku dalam satu transaksi DB (selama shift masih OPEN)
       parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: integer
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
       responses:
         '200':
           description: Pesanan dibatalkan (status CANCELLED) dan stok dikembalikan
@@ -731,19 +729,17 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      $ref: '#/components/schemas/Order'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Order'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: Pesanan sudah dibatalkan atau shift-nya sudah CLOSED
+          description: Pesanan sudah dibatalkan atau shift terkait sudah CLOSED
           content:
             application/json:
               schema:
@@ -751,7 +747,7 @@ paths:
   /stock:
     get:
       tags:
-      - Stock
+        - Stock
       summary: Status stok saat ini seluruh bahan beserta flag isLow
       responses:
         '200':
@@ -760,19 +756,19 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: array
-                      items:
-                        $ref: '#/components/schemas/Ingredient'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Ingredient'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /stock/low:
     get:
       tags:
-      - Stock
+        - Stock
       summary: Daftar bahan baku yang stoknya di bawah atau sama dengan minimum
       responses:
         '200':
@@ -781,19 +777,19 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: array
-                      items:
-                        $ref: '#/components/schemas/LowStockItem'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/LowStockItem'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /stock/incoming:
     post:
       tags:
-      - Stock
+        - Stock
       summary: Catat barang masuk (restock) saat shift sedang OPEN
       requestBody:
         required: true
@@ -802,7 +798,7 @@ paths:
             schema:
               type: object
               required:
-              - items
+                - items
               properties:
                 items:
                   type: array
@@ -810,8 +806,8 @@ paths:
                   items:
                     type: object
                     required:
-                    - ingredientId
-                    - quantity
+                      - ingredientId
+                      - quantity
                     properties:
                       ingredientId:
                         type: integer
@@ -827,13 +823,13 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: array
-                      items:
-                        $ref: '#/components/schemas/StockMovement'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/StockMovement'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -847,26 +843,26 @@ paths:
   /stock/movements:
     get:
       tags:
-      - Stock
+        - Stock
       summary: Audit riwayat pergerakan stok (Khusus OWNER)
       parameters:
-      - in: query
-        name: ingredientId
-        schema:
-          type: integer
-      - in: query
-        name: date
-        schema:
-          type: string
-          format: date
-      - in: query
-        name: type
-        schema:
-          type: string
-          enum:
-          - SALE
-          - INCOMING
-          - ADJUSTMENT
+        - in: query
+          name: ingredientId
+          schema:
+            type: integer
+        - in: query
+          name: date
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: type
+          schema:
+            type: string
+            enum:
+              - SALE
+              - INCOMING
+              - ADJUSTMENT
       responses:
         '200':
           description: Riwayat mutasi stok
@@ -874,13 +870,13 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: array
-                      items:
-                        $ref: '#/components/schemas/StockMovement'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/StockMovement'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -888,91 +884,110 @@ paths:
   /stock/daily:
     get:
       tags:
-      - Stock
-      summary: Log stok harian per bahan (padanan 5_log_stok_harian_bahan) (Khusus OWNER)
+        - Stock
+      summary: Log stok harian per bahan (stok awal, masuk, terpakai, fisik akhir, selisih)
       parameters:
-      - in: query
-        name: date
-        required: true
-        schema:
-          type: string
-          format: date
-          example: '2026-09-01'
-      - in: query
-        name: ingredientId
-        schema:
-          type: integer
+        - in: query
+          name: date
+          required: false
+          description: Tanggal rekap format YYYY-MM-DD (default hari ini Asia/Jakarta)
+          schema:
+            type: string
+            format: date
+            example: '2026-12-10'
       responses:
         '200':
-          description: Stok awal, masuk, pemakaian, stok akhir sistem/fisik, selisih, dan status per bahan
+          description: Ringkasan stok harian seluruh bahan baku aktif
           content:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: array
-                      items:
-                        $ref: '#/components/schemas/DailyStockLog'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          date:
+                            type: string
+                            format: date
+                          shiftsCount:
+                            type: integer
+                          items:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                ingredientId:
+                                  type: integer
+                                code:
+                                  type: string
+                                name:
+                                  type: string
+                                unit:
+                                  type: string
+                                openingStock:
+                                  type: number
+                                incomingStock:
+                                  type: number
+                                usedStock:
+                                  type: number
+                                expectedStock:
+                                  type: number
+                                physicalStock:
+                                  type: number
+                                difference:
+                                  type: number
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
   /stock/risk:
     get:
       tags:
-      - Stock
-      summary: Prediksi risiko out-of-stock per bahan (opsional T13, di balik feature flag stockRiskModel)
+        - Stock
+      summary: Prediksi risiko out-of-stock per bahan aktif
+      description: Membutuhkan FEATURE_STOCK_RISK_MODEL=true dan layanan AI tersedia.
       responses:
         '200':
-          description: Daftar risiko stok per bahan dari FastAPI
+          description: Prediksi risiko per bahan
           content:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: array
-                      items:
-                        $ref: '#/components/schemas/StockRiskItem'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/StockRiskItem'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
-          description: Fitur dinonaktifkan (kode FEATURE_DISABLED)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+          description: Fitur dinonaktifkan
+        '429':
+          description: Batas permintaan AI tercapai
         '503':
-          description: Layanan AI tidak tersedia (kode AI_UNAVAILABLE); fitur stok lain tetap berjalan
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+          description: Layanan AI tidak tersedia
   /shifts:
     get:
       tags:
-      - Shifts & Recaps
+        - Shifts & Recaps
       summary: Daftar shift dengan filter tanggal dan status
       parameters:
-      - in: query
-        name: date
-        schema:
-          type: string
-          format: date
-      - in: query
-        name: status
-        schema:
-          type: string
-          enum:
-          - OPEN
-          - CLOSED
+        - in: query
+          name: date
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum:
+              - OPEN
+              - CLOSED
       responses:
         '200':
           description: Daftar shift (tanpa stockCounts; ambil detail lewat /shifts/{id})
@@ -980,13 +995,13 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: array
-                      items:
-                        $ref: '#/components/schemas/Shift'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Shift'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -994,7 +1009,7 @@ paths:
   /shifts/current:
     get:
       tags:
-      - Shifts & Recaps
+        - Shifts & Recaps
       summary: Cek shift yang sedang OPEN saat ini beserta stok awal
       responses:
         '200':
@@ -1003,19 +1018,19 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      nullable: true
-                      allOf:
-                      - $ref: '#/components/schemas/Shift'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        nullable: true
+                        allOf:
+                          - $ref: '#/components/schemas/Shift'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /shifts/open:
     post:
       tags:
-      - Shifts & Recaps
+        - Shifts & Recaps
       summary: Buka shift baru (1, 2, atau 3)
       requestBody:
         required: true
@@ -1024,14 +1039,14 @@ paths:
             schema:
               type: object
               required:
-              - shiftNumber
+                - shiftNumber
               properties:
                 shiftNumber:
                   type: integer
                   enum:
-                  - 1
-                  - 2
-                  - 3
+                    - 1
+                    - 2
+                    - 3
       responses:
         '201':
           description: Shift dibuka beserta stok awal dari penutupan sebelumnya
@@ -1039,11 +1054,11 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      $ref: '#/components/schemas/Shift'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Shift'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1057,14 +1072,14 @@ paths:
   /shifts/{id}/close:
     post:
       tags:
-      - Shifts & Recaps
+        - Shifts & Recaps
       summary: Tutup shift & hitung selisih stok fisik vs stok sistem
       parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: integer
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
       requestBody:
         required: true
         content:
@@ -1072,7 +1087,7 @@ paths:
             schema:
               type: object
               required:
-              - counts
+                - counts
               properties:
                 counts:
                   type: array
@@ -1081,8 +1096,8 @@ paths:
                   items:
                     type: object
                     required:
-                    - ingredientId
-                    - physicalStock
+                      - ingredientId
+                      - physicalStock
                     properties:
                       ingredientId:
                         type: integer
@@ -1096,18 +1111,18 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: object
-                      properties:
-                        shift:
-                          $ref: '#/components/schemas/Shift'
-                        dailyRecap:
-                          nullable: true
-                          allOf:
-                          - $ref: '#/components/schemas/DailyRecap'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          shift:
+                            $ref: '#/components/schemas/Shift'
+                          dailyRecap:
+                            nullable: true
+                            allOf:
+                              - $ref: '#/components/schemas/DailyRecap'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1123,14 +1138,14 @@ paths:
   /shifts/{id}:
     get:
       tags:
-      - Shifts & Recaps
+        - Shifts & Recaps
       summary: Detail rekap dan selisih stok satu shift
       parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: integer
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
       responses:
         '200':
           description: Detail shift
@@ -1138,11 +1153,11 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      $ref: '#/components/schemas/Shift'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Shift'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -1150,19 +1165,19 @@ paths:
   /recaps:
     get:
       tags:
-      - Shifts & Recaps
+        - Shifts & Recaps
       summary: Daftar rekap harian dengan filter rentang tanggal (Khusus OWNER)
       parameters:
-      - in: query
-        name: startDate
-        schema:
-          type: string
-          format: date
-      - in: query
-        name: endDate
-        schema:
-          type: string
-          format: date
+        - in: query
+          name: startDate
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: endDate
+          schema:
+            type: string
+            format: date
       responses:
         '200':
           description: Daftar rekap harian
@@ -1170,13 +1185,13 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: array
-                      items:
-                        $ref: '#/components/schemas/DailyRecap'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/DailyRecap'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1184,16 +1199,16 @@ paths:
   /recaps/{date}:
     get:
       tags:
-      - Shifts & Recaps
+        - Shifts & Recaps
       summary: Detail rekap harian pada tanggal tertentu YYYY-MM-DD (Khusus OWNER)
       parameters:
-      - in: path
-        name: date
-        required: true
-        schema:
-          type: string
-          format: date
-          example: '2026-11-17'
+        - in: path
+          name: date
+          required: true
+          schema:
+            type: string
+            format: date
+            example: '2026-11-17'
       responses:
         '200':
           description: Detail rekap harian
@@ -1201,11 +1216,11 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      $ref: '#/components/schemas/DailyRecap'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DailyRecap'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1217,16 +1232,12 @@ paths:
   /forecast:
     post:
       tags:
-      - AI Proxy
+        - AI Proxy
       summary: Minta perkiraan belanja bahan baku besok via FastAPI (Khusus OWNER)
-      description: 'Express menyusun input FastAPI sendiri (stok saat ini, minStock/criticalStock, dan
-        riwayat pemakaian
-
+      description: |
+        Express menyusun input FastAPI sendiri (stok saat ini, minStock/criticalStock, dan riwayat pemakaian
         harian dari database) sehingga frontend hanya mengirim targetDate. Hanya H+1 yang didukung;
-
         targetDate lain menghasilkan 400. Hasil disimpan sebagai InferenceLog bertipe FORECAST.
-
-        '
       requestBody:
         required: false
         content:
@@ -1246,11 +1257,11 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      $ref: '#/components/schemas/ForecastResult'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ForecastResult'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1266,14 +1277,14 @@ paths:
   /forecast/history:
     get:
       tags:
-      - AI Proxy
+        - AI Proxy
       summary: Riwayat inferensi forecast yang tersimpan di InferenceLog (Khusus OWNER)
       parameters:
-      - in: query
-        name: limit
-        schema:
-          type: integer
-          default: 10
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
       responses:
         '200':
           description: Daftar riwayat forecast
@@ -1281,13 +1292,13 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: array
-                      items:
-                        $ref: '#/components/schemas/InferenceLog'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/InferenceLog'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1295,16 +1306,12 @@ paths:
   /chat:
     post:
       tags:
-      - AI Proxy
+        - AI Proxy
       summary: Kirim pertanyaan ke Asisten Toko via FastAPI & simpan InferenceLog
-      description: 'Express membuat sessionId bila kosong, menyusun context (stok, omzet, menu terlaris)
-        dan
-
+      description: |
+        Express membuat sessionId bila kosong, menyusun context (stok, omzet, menu terlaris) dan
         6 giliran terakhir sesi, lalu meneruskan ke FastAPI. Pertanyaan di luar konteks tetap 200 dengan
-
         refused true. InferenceLog selalu disimpan, termasuk saat gagal (success false).
-
-        '
       requestBody:
         required: true
         content:
@@ -1312,7 +1319,7 @@ paths:
             schema:
               type: object
               required:
-              - message
+                - message
               properties:
                 message:
                   type: string
@@ -1328,11 +1335,11 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      $ref: '#/components/schemas/ChatResponse'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ChatResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1346,14 +1353,14 @@ paths:
   /chat/history:
     get:
       tags:
-      - AI Proxy
+        - AI Proxy
       summary: Riwayat percakapan Asisten Toko berdasarkan sessionId
       parameters:
-      - in: query
-        name: sessionId
-        required: true
-        schema:
-          type: string
+        - in: query
+          name: sessionId
+          required: true
+          schema:
+            type: string
       responses:
         '200':
           description: Daftar riwayat pesan dalam sesi tersebut
@@ -1361,13 +1368,13 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/StandardResponse'
-                - type: object
-                  properties:
-                    data:
-                      type: array
-                      items:
-                        $ref: '#/components/schemas/InferenceLog'
+                  - $ref: '#/components/schemas/StandardResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/InferenceLog'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1382,10 +1389,10 @@ components:
     StandardResponse:
       type: object
       required:
-      - success
-      - message
-      - data
-      - errors
+        - success
+        - message
+        - data
+        - errors
       properties:
         success:
           type: boolean
@@ -1401,10 +1408,10 @@ components:
     ErrorResponse:
       type: object
       required:
-      - success
-      - message
-      - data
-      - errors
+        - success
+        - message
+        - data
+        - errors
       properties:
         success:
           type: boolean
@@ -1414,10 +1421,8 @@ components:
           example: Validasi input gagal
         code:
           type: string
-          description: 'Kode error mesin-baca (opsional). Contoh: VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN,
-            NOT_FOUND, SHIFT_NOT_OPEN, SHIFT_ALREADY_CLOSED, AI_UNAVAILABLE, FEATURE_DISABLED.
-
-            '
+          description: |
+            Kode error mesin-baca (opsional). Contoh: VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, SHIFT_NOT_OPEN, SHIFT_ALREADY_CLOSED, AI_UNAVAILABLE, FEATURE_DISABLED.
           example: VALIDATION_ERROR
         data:
           nullable: true
@@ -1449,8 +1454,8 @@ components:
         role:
           type: string
           enum:
-          - OWNER
-          - EMPLOYEE
+            - OWNER
+            - EMPLOYEE
           example: OWNER
         isActive:
           type: boolean
@@ -1484,15 +1489,15 @@ components:
           type: string
           description: Asal harga (kolom sumber_menu_harga)
           enum:
-          - ASLI
-          - ASUMSI
+            - ASLI
+            - ASUMSI
           example: ASLI
         recipeSource:
           type: string
           description: Asal takaran (kolom sumber_takaran). ASUMSI_RESEP sampai dikonfirmasi PIC.
           enum:
-          - ASUMSI_RESEP
-          - KONFIRMASI_PIC
+            - ASUMSI_RESEP
+            - KONFIRMASI_PIC
           example: ASUMSI_RESEP
         createdAt:
           type: string
@@ -1500,56 +1505,6 @@ components:
         updatedAt:
           type: string
           format: date-time
-    MenuCategory:
-      type: string
-      description: Kategori menu mengikuti dataset DS
-      enum:
-      - MINUMAN_REGULER
-      - MINUMAN_JUMBO
-      - MINUMAN_VARIAN
-      - MINUMAN_VARIAN_JUMBO
-      - JASUKE
-      - SNACK_MAKANAN
-      - LAIN_LAIN
-      example: MINUMAN_REGULER
-    DataSource:
-      type: string
-      description: Label asal data. SIMULASI wajib ditampilkan/diberi penanda sesuai project plan (W9,
-        W10).
-      enum:
-      - ASLI
-      - ASUMSI
-      - SIMULASI
-      example: ASUMSI
-    StockStatus:
-      type: string
-      description: 'AMAN jika currentStock > minStock; WASPADA jika criticalStock < currentStock <= minStock;
-        KRITIS jika currentStock <= criticalStock. Sama dengan kolom status_risiko_stok pada dataset DS.
-
-        '
-      enum:
-      - AMAN
-      - WASPADA
-      - KRITIS
-      example: AMAN
-    PaymentMethod:
-      type: string
-      enum:
-      - CASH
-      - QRIS
-      example: CASH
-    Pagination:
-      type: object
-      properties:
-        page:
-          type: integer
-          example: 1
-        limit:
-          type: integer
-          example: 20
-        total:
-          type: integer
-          example: 120
     RecipeItem:
       type: object
       properties:
@@ -1565,7 +1520,7 @@ components:
         quantity:
           type: number
           format: double
-          example: 25.0
+          example: 25
         ingredient:
           $ref: '#/components/schemas/Ingredient'
     Ingredient:
@@ -1591,22 +1546,22 @@ components:
         currentStock:
           type: number
           format: double
-          example: 2000.0
+          example: 2000
         defaultOpeningStock:
           type: number
           format: double
           description: Stok awal default (stok_awal_default) untuk seed/reset
-          example: 3000.0
+          example: 3000
         minStock:
           type: number
           format: double
           description: Batas waspada (stok_min_waspada)
-          example: 800.0
+          example: 800
         criticalStock:
           type: number
           format: double
           description: Batas kritis (stok_kritis); harus <= minStock
-          example: 350.0
+          example: 350
         isLow:
           type: boolean
           description: True jika currentStock <= minStock (WASPADA atau KRITIS)
@@ -1639,24 +1594,28 @@ components:
         currentStock:
           type: number
           format: double
-          example: 45.0
+          example: 45
         minStock:
           type: number
           format: double
-          example: 75.0
+          example: 75
         criticalStock:
           type: number
           format: double
-          example: 30.0
+          example: 30
         status:
           type: string
           enum:
-          - WASPADA
-          - KRITIS
+            - WASPADA
+            - KRITIS
           example: WASPADA
     StockRiskItem:
       type: object
       description: Prediksi risiko out-of-stock dari model opsional (T13)
+      required:
+        - ingredientId
+        - riskLevel
+        - probability
       properties:
         ingredientId:
           type: integer
@@ -1670,7 +1629,7 @@ components:
         currentStock:
           type: number
           format: double
-          example: 45.0
+          example: 45
         riskLevel:
           $ref: '#/components/schemas/StockStatus'
         probability:
@@ -1705,31 +1664,31 @@ components:
         openingStock:
           type: number
           format: double
-          example: 3000.0
+          example: 3000
         incomingStock:
           type: number
           format: double
-          example: 0.0
+          example: 0
         usedStock:
           type: number
           format: double
-          example: 482.0
+          example: 482
         closingStockSystem:
           type: number
           format: double
           description: openingStock + incomingStock - usedStock
-          example: 2518.0
+          example: 2518
         closingStockPhysical:
           type: number
           format: double
           nullable: true
-          example: 2518.0
+          example: 2518
         difference:
           type: number
           format: double
           nullable: true
           description: closingStockPhysical - closingStockSystem
-          example: 0.0
+          example: 0
         status:
           $ref: '#/components/schemas/StockStatus'
         dataSource:
@@ -1758,6 +1717,53 @@ components:
           nullable: true
           description: URL Streamlit untuk di-embed (iframe); null jika dashboardEmbed false
           example: https://mr-tea-dashboard.streamlit.app/?embed=true
+    MenuCategory:
+      type: string
+      description: Kategori menu mengikuti dataset DS
+      enum:
+        - MINUMAN_REGULER
+        - MINUMAN_JUMBO
+        - MINUMAN_VARIAN
+        - MINUMAN_VARIAN_JUMBO
+        - JASUKE
+        - SNACK_MAKANAN
+        - LAIN_LAIN
+      example: MINUMAN_REGULER
+    DataSource:
+      type: string
+      description: Label asal data. SIMULASI wajib ditampilkan/diberi penanda sesuai project plan (W9, W10).
+      enum:
+        - ASLI
+        - ASUMSI
+        - SIMULASI
+      example: ASUMSI
+    StockStatus:
+      type: string
+      description: |
+        AMAN jika currentStock > minStock; WASPADA jika criticalStock < currentStock <= minStock; KRITIS jika currentStock <= criticalStock. Sama dengan kolom status_risiko_stok pada dataset DS.
+      enum:
+        - AMAN
+        - WASPADA
+        - KRITIS
+      example: AMAN
+    PaymentMethod:
+      type: string
+      enum:
+        - CASH
+        - QRIS
+      example: CASH
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          example: 120
     StockMovement:
       type: object
       properties:
@@ -1773,15 +1779,15 @@ components:
         type:
           type: string
           enum:
-          - SALE
-          - INCOMING
-          - ADJUSTMENT
+            - SALE
+            - INCOMING
+            - ADJUSTMENT
           example: SALE
         quantity:
           type: number
           format: double
           description: Negatif untuk pemakaian/kurang, positif untuk masuk/lebih
-          example: -2.0
+          example: -2
         orderId:
           type: integer
           nullable: true
@@ -1839,16 +1845,16 @@ components:
         channel:
           type: string
           enum:
-          - STORE
-          - SHOPEE_FOOD
+            - STORE
+            - SHOPEE_FOOD
           example: STORE
         paymentMethod:
           $ref: '#/components/schemas/PaymentMethod'
         status:
           type: string
           enum:
-          - COMPLETED
-          - CANCELLED
+            - COMPLETED
+            - CANCELLED
           example: COMPLETED
         totalAmount:
           type: integer
@@ -1886,28 +1892,28 @@ components:
         openingStock:
           type: number
           format: double
-          example: 200.0
+          example: 200
         incomingStock:
           type: number
           format: double
-          example: 50.0
+          example: 50
         usedStock:
           type: number
           format: double
-          example: 40.0
+          example: 40
         expectedStock:
           type: number
           format: double
-          example: 210.0
+          example: 210
         physicalStock:
           type: number
           format: double
-          example: 208.0
+          example: 208
         difference:
           type: number
           format: double
           description: physicalStock - expectedStock
-          example: -2.0
+          example: -2
     Shift:
       type: object
       properties:
@@ -1921,15 +1927,15 @@ components:
         shiftNumber:
           type: integer
           enum:
-          - 1
-          - 2
-          - 3
+            - 1
+            - 2
+            - 3
           example: 1
         status:
           type: string
           enum:
-          - OPEN
-          - CLOSED
+            - OPEN
+            - CLOSED
           example: OPEN
         openedById:
           type: integer
@@ -2033,7 +2039,7 @@ components:
         totalStockDifference:
           type: number
           format: double
-          example: -5.0
+          example: -5
         forecastSummary:
           nullable: true
           type: object
@@ -2047,11 +2053,8 @@ components:
           format: date-time
     ForecastResult:
       type: object
-      description: 'Perkiraan pemakaian bahan baku harian. predictedQty adalah total pemakaian bahan pada
-        targetDate, sama dengan kolom kebutuhan_besok_aktual pada 5_log_stok_harian_bahan (pemakaian_sistem
-        hari berikutnya). Hanya H+1 yang didukung.
-
-        '
+      description: |
+        Perkiraan pemakaian bahan baku harian. predictedQty adalah total pemakaian bahan pada targetDate, sama dengan kolom kebutuhan_besok_aktual pada 5_log_stok_harian_bahan (pemakaian_sistem hari berikutnya). Hanya H+1 yang didukung.
       properties:
         targetDate:
           type: string
@@ -2059,10 +2062,8 @@ components:
           example: '2026-11-15'
         warnings:
           type: array
-          description: 'Peringatan non-fatal, mis. riwayat kurang dari 7 hari sehingga fitur lag diambil
-            dari dataset pelatihan. Frontend menampilkannya di halaman Perkiraan Belanja.
-
-            '
+          description: |
+            Peringatan non-fatal, mis. riwayat kurang dari 7 hari sehingga fitur lag diambil dari dataset pelatihan. Frontend menampilkannya di halaman Perkiraan Belanja.
           items:
             type: string
           example: []
@@ -2077,10 +2078,8 @@ components:
           $ref: '#/components/schemas/ModelMetric'
         modelComparison:
           type: array
-          description: 'Baseline moving average dan minimal dua konfigurasi model, beserta MAE/RMSE masing-masing
-            (W12, T8). Dipakai halaman Perkiraan Belanja untuk menampilkan dampak fitur.
-
-            '
+          description: |
+            Baseline moving average dan minimal dua konfigurasi model, beserta MAE/RMSE masing-masing (W12, T8). Dipakai halaman Perkiraan Belanja untuk menampilkan dampak fitur.
           items:
             $ref: '#/components/schemas/ModelMetric'
         predictions:
@@ -2103,21 +2102,20 @@ components:
               predictedQty:
                 type: number
                 description: Prediksi pemakaian pada targetDate, dalam satuan bahan
-                example: 3295.0
+                example: 3295
               currentStock:
                 type: number
                 example: 1192.3
               minStock:
                 type: number
-                example: 4000.0
+                example: 4000
               recommendedRestock:
                 type: number
                 description: max(0, predictedQty + minStock - currentStock), dihitung FastAPI
                 example: 6102.7
     ModelMetric:
       type: object
-      description: MAE dan RMSE dihitung pada data uji berbasis urutan waktu (tanpa data leakage). Cara
-        agregasi antar bahan didokumentasikan di README AI.
+      description: MAE dan RMSE dihitung pada data uji berbasis urutan waktu (tanpa data leakage). Cara agregasi antar bahan didokumentasikan di README AI.
       properties:
         name:
           type: string
@@ -2125,8 +2123,8 @@ components:
         type:
           type: string
           enum:
-          - BASELINE
-          - MODEL
+            - BASELINE
+            - MODEL
           example: MODEL
         features:
           type: array
@@ -2134,10 +2132,10 @@ components:
           items:
             type: string
           example:
-          - lag_1
-          - lag_7
-          - day_of_week
-          - channel
+            - lag_1
+            - lag_7
+            - day_of_week
+            - channel
         mae:
           type: number
           example: 12.4
@@ -2146,14 +2144,13 @@ components:
           example: 18.1
     Intent:
       type: string
-      description: Lima kategori intent (T9). Nilai final disepakati dengan AE; ubah di sini jika korpus
-        berbeda.
+      description: Lima kategori intent (T9). Nilai final disepakati dengan AE; ubah di sini jika korpus berbeda.
       enum:
-      - CEK_STOK
-      - OMZET_PENJUALAN
-      - MENU_TERLARIS
-      - PERKIRAAN_BELANJA
-      - SOP_PANDUAN
+        - CEK_STOK
+        - OMZET_PENJUALAN
+        - MENU_TERLARIS
+        - PERKIRAAN_BELANJA
+        - SOP_PANDUAN
       example: CEK_STOK
     ChatSource:
       type: object
@@ -2161,8 +2158,8 @@ components:
         type:
           type: string
           enum:
-          - DATABASE
-          - SOP_DOCUMENT
+            - DATABASE
+            - SOP_DOCUMENT
           example: SOP_DOCUMENT
         title:
           type: string
@@ -2183,7 +2180,7 @@ components:
           example: Sisa stok Daun Teh saat ini adalah 2000 gram (batas waspada 800 gram).
         intent:
           allOf:
-          - $ref: '#/components/schemas/Intent'
+            - $ref: '#/components/schemas/Intent'
           nullable: true
           description: null jika pertanyaan di luar konteks (refused true)
         refused:
@@ -2197,8 +2194,8 @@ components:
         provider:
           type: string
           enum:
-          - GEMINI
-          - OLLAMA
+            - GEMINI
+            - OLLAMA
           description: Model yang menjawab; OLLAMA berarti fallback lokal aktif (T14)
           example: GEMINI
         latencyMs:
@@ -2217,8 +2214,8 @@ components:
         type:
           type: string
           enum:
-          - CHAT
-          - FORECAST
+            - CHAT
+            - FORECAST
           example: CHAT
         sessionId:
           type: string

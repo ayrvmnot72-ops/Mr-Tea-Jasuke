@@ -12,3 +12,10 @@ export const loginSchema = {
     }),
   }),
 };
+
+export const changePasswordSchema = {
+  body: Joi.object({
+    currentPassword: Joi.string().min(1).required(),
+    newPassword: Joi.string().min(12).required().invalid(Joi.ref('currentPassword')),
+  }),
+};

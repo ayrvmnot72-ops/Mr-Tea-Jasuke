@@ -14,10 +14,16 @@ const garis = {
 }
 
 export default function KategoriIlustrasi({ kategori, className }: Props) {
-  const warna = kategori === "teh" ? "text-teh-tua" : kategori === "jasuke" ? "text-amber-tua" : "text-kat-paket"
+  const warna = kategori === "teh" ? "text-teh" : kategori === "jasuke" ? "text-jagung" : "text-kat-paket"
 
   return (
-    <svg className={cn("size-full", warna, className)} aria-hidden viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg
+      className={cn("size-full", warna, className)}
+      aria-hidden
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
       {kategori === "teh" && (
         <>
           <path d="M7 7H17L15.5 20H8.5L7 7Z" {...garis} />

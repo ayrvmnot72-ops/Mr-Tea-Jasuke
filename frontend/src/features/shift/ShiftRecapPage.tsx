@@ -8,7 +8,7 @@ import { ResponsiveTable } from "@/components/shared/ResponsiveTable"
 import { Button } from "@/components/ui/button"
 import { useSession } from "@/features/auth/session"
 import { kategoriSelisih } from "@/lib/calc"
-import { angka, bertanda, durasi, jam, namaShiftLabel, rupiah, tanggalPanjang } from "@/lib/format"
+import { angka, bertanda, jam, namaShiftLabel, rupiah, tanggalPanjang } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 export default function ShiftRecapPage() {
@@ -24,13 +24,12 @@ export default function ShiftRecapPage() {
   return (
     <div className="print-full">
       {baru && (
-        <div role="status" className="mb-5 flex items-start gap-3 rounded-xl border border-ok/30 bg-ok-muda px-4 py-3 text-ok-foreground">
+        <div role="status" className="mb-5 flex items-start gap-3 rounded-xl border border-ok bg-ok-muda px-4 py-3 text-ok-teks">
           <CircleCheck className="mt-0.5 size-5 shrink-0" aria-hidden />
           <div>
             <p className="font-semibold">Shift {namaShiftLabel[r.nama]} sudah ditutup</p>
-            <p className="text-sm text-ok-foreground/90">
+            <p className="text-sm">
               {r.rekapHarianDibuat ? `Rekap harian ${tanggalPanjang(r.tanggal)} sudah dibuat. ` : ""}
-              {r.durasiTutupDetik ? `Tutup shift selesai dalam ${durasi(r.durasiTutupDetik)}.` : ""}
             </p>
           </div>
         </div>
@@ -41,17 +40,10 @@ export default function ShiftRecapPage() {
         actions={
           <div className="no-print flex gap-2">
             {isPemilik && r.rekapHarianDibuat && (
-              <Button asChild variant="outline">
-                <Link to={`/pemilik/rekap/${r.tanggal}`}>Buka rekap harian</Link>
-              </Button>
+              <Button asChild variant="outline"><Link to={`/pemilik/rekap/${r.tanggal}`}>Buka rekap harian</Link></Button>
             )}
-            <Button variant="outline" onClick={() => window.print()}>
-              <Printer />
-              Cetak
-            </Button>
-            <Button asChild>
-              <Link to="/shift">Selesai</Link>
-            </Button>
+            <Button variant="outline" onClick={() => window.print()}><Printer />Cetak</Button>
+            <Button asChild><Link to="/shift">Selesai</Link></Button>
           </div>
         }
       />
@@ -64,14 +56,12 @@ export default function ShiftRecapPage() {
       <Panel
         title={
           <span className="flex items-center gap-2">
-            <span className={cn("size-2.5 rounded-full", r.nama === "pagi" ? "bg-amber" : r.nama === "siang" ? "bg-mint" : "bg-teh")} aria-hidden />
+            <span className={cn("size-2.5 rounded-full", r.nama === "pagi" ? "bg-warn" : r.nama === "siang" ? "bg-ok" : "bg-teh")} aria-hidden />
             Stok per bahan
           </span>
         }
         bodyClassName="p-0"
-        className={cn(
-          r.nama === "pagi" ? "border-l-4 border-amber" : r.nama === "siang" ? "border-l-4 border-mint" : "border-l-4 border-teh",
-        )}
+        className={r.nama === "pagi" ? "border-l-4 border-l-warn" : r.nama === "siang" ? "border-l-4 border-l-ok" : "border-l-4 border-l-teh"}
       >
         <ResponsiveTable
           flush
@@ -81,52 +71,14 @@ export default function ShiftRecapPage() {
           rowKey={(s) => s.bahanId}
           rowClassName={(s) => (s.melewatiToleransi ? "bg-bahaya-muda/40" : undefined)}
           columns={[
-            {
-              key: "nama",
-              header: "Bahan",
-              mobile: "title",
-              cell: (s) => (
-                <div>
-                  <p className="font-semibold">{s.namaBahan}</p>
-                  {s.catatan && <p className="text-xs font-normal text-muted-foreground">{s.catatan}</p>}
-                </div>
-              ),
-            },
-            {
-              key: "badge",
-              header: "Status",
-              mobile: "aside",
-              cell: (s) => <SelisihBadge kategori={kategoriSelisih(s.selisih, s.toleransi)} />,
-            },
+            { key: "nama", header: "Bahan", mobile: "title", cell: (s) => <div><p className="font-semibold">{s.namaBahan}</p>{s.catatan && <p className="text-xs font-normal text-muted-foreground">{s.catatan}</p>}</div> },
+            { key: "badge", header: "Status", mobile: "aside", cell: (s) => <SelisihBadge kategori={kategoriSelisih(s.selisih, s.toleransi)} /> },
             { key: "awal", header: "Awal", align: "right", cell: (s) => <span className="num">{angka(s.awal, s.presisi)}</span> },
-            {
-              key: "masuk",
-              header: "Masuk",
-              align: "right",
-              cell: (s) => <span className="num">{s.masuk ? `+${angka(s.masuk, s.presisi)}` : "0"}</span>,
-            },
+            { key: "masuk", header: "Masuk", align: "right", cell: (s) => <span className="num">{s.masuk ? `+${angka(s.masuk, s.presisi)}` : "0"}</span> },
             { key: "pakai", header: "Terpakai", align: "right", cell: (s) => <span className="num">{angka(s.terpakai, 2)}</span> },
             { key: "tercatat", header: "Tercatat", align: "right", cell: (s) => <span className="num">{angka(s.tercatat, 2)}</span> },
-            {
-              key: "fisik",
-              header: "Fisik",
-              align: "right",
-              cell: (s) => (
-                <span className="num font-semibold">
-                  {s.fisik !== null ? angka(s.fisik, s.presisi) : "-"} <span className="font-normal text-muted-foreground">{s.satuan}</span>
-                </span>
-              ),
-            },
-            {
-              key: "selisih",
-              header: "Selisih",
-              align: "right",
-              cell: (s) => (
-                <span className={cn("num font-bold", s.melewatiToleransi ? "text-bahaya" : s.selisih ? "text-warn" : "text-ok-foreground")}>
-                  {s.selisih !== null ? bertanda(s.selisih, 2) : "-"}
-                </span>
-              ),
-            },
+            { key: "fisik", header: "Fisik", align: "right", cell: (s) => <span className="num font-semibold">{s.fisik !== null ? angka(s.fisik, s.presisi) : "-"} <span className="font-normal text-muted-foreground">{s.satuan}</span></span> },
+            { key: "selisih", header: "Selisih", align: "right", cell: (s) => <span className={cn("num font-bold", s.melewatiToleransi ? "text-bahaya" : s.selisih ? "text-warn" : "text-ok")}>{s.selisih !== null ? bertanda(s.selisih, 2) : "-"}</span> },
           ]}
         />
       </Panel>
@@ -141,7 +93,7 @@ export default function ShiftRecapPage() {
 
 function Kotak({ label, nilai }: { label: string; nilai: string }) {
   return (
-    <div className="rounded-xl border bg-card px-3.5 py-3">
+    <div className="cursor-default rounded-xl border bg-card px-3.5 py-3">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="num mt-0.5 text-lg font-bold">{nilai}</p>
     </div>

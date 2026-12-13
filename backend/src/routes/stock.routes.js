@@ -4,10 +4,12 @@ import auth from '../middlewares/auth.js';
 import requireRole from '../middlewares/requireRole.js';
 import validate from '../middlewares/validate.js';
 import { ROLES } from '../utils/constants.js';
+import { aiLimiter } from '../middlewares/rateLimiter.js';
 import {
   createIncomingStockSchema,
   listDailyStockSchema,
   listStockMovementsSchema,
+  dailyStockSchema,
 } from '../validators/stock.validator.js';
 
 const router = Router();
@@ -15,6 +17,7 @@ const router = Router();
 router.use(auth);
 
 router.get('/', stockController.getStockStatus);
+router.get('/risk', aiLimiter, stockController.getStockRisk);
 router.get('/low', stockController.getLowStockItems);
 router.post('/incoming', validate(createIncomingStockSchema), stockController.recordIncomingStock);
 router.get(

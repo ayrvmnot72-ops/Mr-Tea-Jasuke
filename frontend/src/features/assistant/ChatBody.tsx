@@ -14,10 +14,10 @@ import { chatSchema } from "@/schemas"
 import type { PesanChat } from "@/types/domain"
 
 const CONTOH: { ikon: React.ComponentType<{ className?: string }>; teks: string }[] = [
-  { ikon: Receipt, teks: "Bagaimana cara menutup shift?" },
+  { ikon: Receipt, teks: "Takaran gula standar untuk Tea berapa ml?" },
+  { ikon: Utensils, teks: "Urutan membuat Soda Gembira sesuai SOP?" },
   { ikon: Wheat, teks: "Berapa sisa stok gula pasir?" },
   { ikon: MessageSquareText, teks: "Omzet hari ini berapa?" },
-  { ikon: Utensils, teks: "Cara mencatat pesanan Shopee Food?" },
 ]
 const MAKS = 500
 
@@ -40,7 +40,7 @@ function AvatarAsisten() {
  * Isi percakapan asisten di popup melayang. Sesi disimpan localStorage per pengguna
  * agar percakapan bertahan saat berpindah halaman.
  */
-export function ChatBody({ onReset, onClose }: { onReset?: () => void; onClose?: () => void }) {
+export function ChatBody({ onReset, onClose }: { onReset: () => void; onClose?: () => void }) {
   const { pengguna } = useSession()
   const kunciSesi = `mrtea-chat-sesi:${pengguna?.id}`
   const [sesiId, setSesiId] = useState<string | undefined>(() => localStorage.getItem(kunciSesi) ?? undefined)
@@ -69,12 +69,12 @@ export function ChatBody({ onReset, onClose }: { onReset?: () => void; onClose?:
     setLokal((l) => [...l.filter((x) => x.id !== id), { id, isi, status: "kirim" }])
     setTeks("")
     kirim.mutate(
-      { pesan: isi.trim(), sesiId },
+      { message: isi.trim(), sessionId: sesiId },
       {
         onSuccess: (m) => {
           if (!sesiId) {
-            setSesiId(m.sesiId)
-            localStorage.setItem(kunciSesi, m.sesiId)
+            setSesiId(m.sessionId)
+            localStorage.setItem(kunciSesi, m.sessionId)
           }
           setLokal((l) => l.filter((x) => x.id !== id))
         },
@@ -96,7 +96,7 @@ export function ChatBody({ onReset, onClose }: { onReset?: () => void; onClose?:
     setSesiId(undefined)
     setLokal([])
     localStorage.removeItem(kunciSesi)
-    onReset?.()
+    onReset()
     area.current?.focus()
   }
   const kosong = pesan.length === 0 && lokal.length === 0
@@ -109,8 +109,8 @@ export function ChatBody({ onReset, onClose }: { onReset?: () => void; onClose?:
         </span>
         <div className="min-w-0 flex-1 pr-1">
           <h2 className="flex items-center gap-1.5 text-sm leading-tight font-bold text-foreground">
-            Asisten Toko
-            <span className="size-2 shrink-0 rounded-full bg-ok" aria-hidden />
+            Asisten Mr. Tea &amp; Jasuke
+            <span className="size-2 shrink-0 rounded-full bg-mint" aria-hidden />
           </h2>
           <p className="truncate text-xs leading-tight text-muted-foreground">SOP, stok, dan penjualan toko</p>
         </div>
@@ -183,14 +183,9 @@ export function ChatBody({ onReset, onClose }: { onReset?: () => void; onClose?:
                 {l.status === "kirim" ? (
                   <div className="flex items-center gap-2" aria-label="Asisten sedang mengetik">
                     <AvatarAsisten />
-                    <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-teh/30 bg-teh-muda px-4 py-3">
-                      {[0, 1, 2].map((i) => (
-                        <span
-                          key={i}
-                          className="size-1.5 rounded-full bg-teh motion-reduce:animate-none animate-bounce"
-                          style={{ animationDelay: `${i * 140}ms` }}
-                        />
-                      ))}
+                    <div className="flex items-center gap-2 rounded-2xl rounded-bl-md border border-border bg-muted px-3.5 py-2.5 text-xs text-muted-foreground">
+                      <span className="size-2 rounded-full bg-teh" aria-hidden />
+                      <span>Mengetik jawaban...</span>
                     </div>
                   </div>
                 ) : (
