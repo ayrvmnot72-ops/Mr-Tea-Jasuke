@@ -1,7 +1,6 @@
 import Joi from 'joi';
 import { CHANNELS, PAYMENT_METHODS } from '../utils/constants.js';
-
-const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+import { dateOnly } from './dateOnly.js';
 
 const orderItemSchema = Joi.object({
   menuItemId: Joi.number().integer().positive().required().messages({
@@ -44,9 +43,7 @@ export const createOrderSchema = {
 
 export const listOrdersSchema = {
   query: Joi.object({
-    date: Joi.string().pattern(DATE_ONLY_REGEX).optional().messages({
-      'string.pattern.base': 'date harus berformat YYYY-MM-DD',
-    }),
+    date: dateOnly('date').optional(),
     shiftId: Joi.number().integer().positive().optional().messages({
       'number.base': 'shiftId harus berupa angka',
       'number.integer': 'shiftId harus berupa bilangan bulat',

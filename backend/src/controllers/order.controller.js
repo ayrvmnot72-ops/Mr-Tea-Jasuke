@@ -43,3 +43,16 @@ export async function getOrderById(req, res, next) {
     return next(err);
   }
 }
+
+export async function cancelOrder(req, res, next) {
+  try {
+    const order = await orderService.cancelOrder(Number(req.params.id), req.user.id);
+
+    return sendSuccess(res, {
+      message: 'Pesanan berhasil dibatalkan dan stok dikembalikan',
+      data: order,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}

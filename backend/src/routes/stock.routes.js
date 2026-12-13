@@ -6,6 +6,7 @@ import validate from '../middlewares/validate.js';
 import { ROLES } from '../utils/constants.js';
 import {
   createIncomingStockSchema,
+  listDailyStockSchema,
   listStockMovementsSchema,
 } from '../validators/stock.validator.js';
 
@@ -16,6 +17,13 @@ router.use(auth);
 router.get('/', stockController.getStockStatus);
 router.get('/low', stockController.getLowStockItems);
 router.post('/incoming', validate(createIncomingStockSchema), stockController.recordIncomingStock);
+router.get(
+  '/daily',
+  requireRole(ROLES.OWNER),
+  validate(listDailyStockSchema),
+  stockController.getDailyStock
+);
+router.get('/risk', requireRole(ROLES.OWNER), stockController.getStockRisk);
 router.get(
   '/movements',
   requireRole(ROLES.OWNER),

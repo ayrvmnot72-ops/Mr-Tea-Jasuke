@@ -3,6 +3,7 @@ import ApiError from '../utils/ApiError.js';
 import { ERROR_CODES, MOVEMENT_TYPES, ORDER_STATUS } from '../utils/constants.js';
 import { getJakartaDayRange } from '../utils/date.js';
 import { formatIngredient } from './ingredient.service.js';
+import { generateDailyRecap } from './recap.service.js';
 
 export function formatOrder(order) {
   return {
@@ -286,4 +287,94 @@ export async function getOrderById(id) {
   }
 
   return formatOrder(order);
+}
+
+/** Batalkan pesanan dan pulihkan persis pemakaian stok yang dicatat saat transaksi awal. */
+export async function cancelOrder(id, userId) {
+  return prisma.$transaction(async (tx) => {
+    const order = await tx.order.findUnique({
+      where: { id },
+      include: {
+        items: {
+          include: { menuItem: { select: { name: true } } },
+          orderBy: { id: 'asc' },
+        },
+      },
+    });
+
+    if (!order) throw ApiError.notFound('Pesanan tidak ditemukan');
+    if (order.status !== ORDER_STATUS.COMPLETED) {
+      throw ApiError.conflict('Pesanan sudah dibatalkan');
+    }
+    const orderShift = await tx.shift.findUnique({
+      where: { id: order.shiftId },
+      select: { id: true, status: true, date: true },
+    });
+    if (orderShift?.status === 'CLOSED') {
+      throw ApiError.conflict('Pesanan tidak dapat dibatalkan karena shift sudah ditutup');
+    }
+
+    const saleMovements = await tx.stockMovement.findMany({
+      where: { orderId: id, type: MOVEMENT_TYPES.SALE },
+      orderBy: { id: 'asc' },
+    });
+
+    // Conditional update mencegah dua request bersamaan mengembalikan stok dua kali.
+    const changed = await tx.order.updateMany({
+      where: { id, status: ORDER_STATUS.COMPLETED },
+      data: { status: ORDER_STATUS.CANCELLED, cancelledAt: new Date() },
+    });
+    if (changed.count !== 1) throw ApiError.conflict('Pesanan sudah dibatalkan');
+
+    for (const sale of saleMovements) {
+      const restoredQty = Math.abs(Number(sale.quantity));
+      await tx.ingredient.update({
+        where: { id: sale.ingredientId },
+        data: { currentStock: { increment: restoredQty } },
+      });
+      await tx.stockMovement.create({
+        data: {
+          ingredientId: sale.ingredientId,
+          type: MOVEMENT_TYPES.ADJUSTMENT,
+          quantity: restoredQty,
+          orderId: id,
+          shiftId: order.shiftId,
+          note: `Pembatalan Order #${id}`,
+          createdById: userId,
+        },
+      });
+    }
+
+    // Hitung ulang dari pesanan selesai agar shift tetap akurat meski ada pembatalan bersamaan.
+    const totals = await tx.order.aggregate({
+      where: { shiftId: order.shiftId, status: ORDER_STATUS.COMPLETED },
+      _sum: { totalAmount: true },
+      _count: { _all: true },
+    });
+    await tx.shift.update({
+      where: { id: order.shiftId },
+      data: {
+        totalRevenue: totals._sum.totalAmount ?? 0,
+        totalOrders: totals._count._all,
+      },
+    });
+
+    const recapDate = orderShift.date.toISOString().slice(0, 10);
+    const recapExists = await tx.dailyRecap.findUnique({
+      where: { date: new Date(`${recapDate}T00:00:00.000Z`) },
+      select: { id: true },
+    });
+    if (recapExists) await generateDailyRecap(recapDate, tx);
+
+    const cancelledOrder = await tx.order.findUnique({
+      where: { id },
+      include: {
+        items: {
+          include: { menuItem: { select: { name: true } } },
+          orderBy: { id: 'asc' },
+        },
+      },
+    });
+    return formatOrder(cancelledOrder);
+  });
 }
