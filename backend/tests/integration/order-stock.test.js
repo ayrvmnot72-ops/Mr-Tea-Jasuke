@@ -348,7 +348,7 @@ describe('Integration Test: Orders (PoS) & Stock (Batch 2)', () => {
       .set('Authorization', `Bearer ${ownerToken}`);
 
     expect(ownerRes.statusCode).toBe(200);
-    expect(Array.isArray(ownerRes.body.data)).toBe(true);
-    expect(ownerRes.body.data.length).toBeGreaterThanOrEqual(1);
+    expect(Array.isArray(ownerRes.body.data.items)).toBe(true);
+    expect(ownerRes.body.data.items.length).toBeGreaterThanOrEqual(1);
   });
 });

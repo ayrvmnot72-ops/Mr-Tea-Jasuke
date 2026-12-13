@@ -1,7 +1,9 @@
-import prisma from '../config/prisma.js';
 import ApiError from '../utils/ApiError.js';
-import { CHANNELS, ORDER_STATUS, PAYMENT_METHODS } from '../utils/constants.js';
+import { CHANNELS, PAYMENT_METHODS } from '../utils/constants.js';
 import { getJakartaDateString } from '../utils/date.js';
+import * as recapRepository from '../repositories/recap.repository.js';
+import * as shiftRepository from '../repositories/shift.repository.js';
+import * as orderRepository from '../repositories/order.repository.js';
 
 function normalizeDateOnly(dateInput) {
   if (dateInput instanceof Date) {
@@ -38,35 +40,14 @@ export function formatDailyRecap(recap) {
   };
 }
 
-export async function generateDailyRecap(dateInput, tx = prisma) {
+export async function generateDailyRecap(dateInput, tx) {
   const { dateObj } = normalizeDateOnly(dateInput);
 
-  const shifts = await tx.shift.findMany({
-    where: { date: dateObj },
-    include: {
-      stockCounts: true,
-    },
-    orderBy: { shiftNumber: 'asc' },
-  });
-
+  const shifts = await shiftRepository.findByDateWithStockCounts(dateObj, tx);
   const shiftIds = shifts.map((s) => s.id);
 
   const orders = shiftIds.length
-    ? await tx.order.findMany({
-        where: {
-          shiftId: { in: shiftIds },
-          status: ORDER_STATUS.COMPLETED,
-        },
-        include: {
-          items: {
-            include: {
-              menuItem: {
-                select: { id: true, name: true },
-              },
-            },
-          },
-        },
-      })
+    ? await orderRepository.findCompletedWithItemsByShiftIds(shiftIds, tx)
     : [];
 
   let totalRevenue = 0;
@@ -136,29 +117,32 @@ export async function generateDailyRecap(dateInput, tx = prisma) {
 
   const roundedStockDifference = Number(totalStockDifference.toFixed(2));
 
-  const savedRecap = await tx.dailyRecap.upsert({
-    where: { date: dateObj },
-    update: {
-      totalRevenue,
-      totalOrders,
-      revenueByChannel,
-      revenueByShift,
-      revenueByPayment,
-      topMenu,
-      totalStockDifference: roundedStockDifference,
+  const savedRecap = await recapRepository.upsertByDate(
+    dateObj,
+    {
+      updateData: {
+        totalRevenue,
+        totalOrders,
+        revenueByChannel,
+        revenueByShift,
+        revenueByPayment,
+        topMenu,
+        totalStockDifference: roundedStockDifference,
+      },
+      createData: {
+        date: dateObj,
+        totalRevenue,
+        totalOrders,
+        revenueByChannel,
+        revenueByShift,
+        revenueByPayment,
+        shopeeFee: null,
+        topMenu,
+        totalStockDifference: roundedStockDifference,
+      },
     },
-    create: {
-      date: dateObj,
-      totalRevenue,
-      totalOrders,
-      revenueByChannel,
-      revenueByShift,
-      revenueByPayment,
-      shopeeFee: null,
-      topMenu,
-      totalStockDifference: roundedStockDifference,
-    },
-  });
+    tx
+  );
 
   return formatDailyRecap(savedRecap);
 }
@@ -176,19 +160,13 @@ export async function listRecaps({ startDate, endDate } = {}) {
     }
   }
 
-  const recaps = await prisma.dailyRecap.findMany({
-    where,
-    orderBy: { date: 'desc' },
-  });
-
+  const recaps = await recapRepository.findAll(where);
   return recaps.map(formatDailyRecap);
 }
 
 export async function getRecapByDate(dateStr = getJakartaDateString()) {
   const dateObj = new Date(`${dateStr}T00:00:00.000Z`);
-  const recap = await prisma.dailyRecap.findUnique({
-    where: { date: dateObj },
-  });
+  const recap = await recapRepository.findByDate(dateObj);
 
   if (!recap) {
     throw ApiError.notFound(`Rekap harian untuk tanggal ${dateStr} tidak ditemukan`);

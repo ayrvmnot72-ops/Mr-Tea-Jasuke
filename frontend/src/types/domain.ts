@@ -1,9 +1,17 @@
+/**
+ * Tipe domain yang dipakai UI. Bentuknya sengaja tetap berbahasa Indonesia dan memakai ID string
+ * agar komponen tidak berubah saat backend memakai ID integer/enum UPPERCASE.
+ * Konversi ke/dari DTO OpenAPI hanya di `src/api/mappers.ts`.
+ */
+
 export type Peran = "karyawan" | "pemilik"
 export type Kanal = "toko" | "shopee_food"
+export type MetodePembayaran = "tunai" | "qris"
 export type NamaShift = "pagi" | "siang" | "malam"
 export type StatusStok = "aman" | "hampir_habis" | "habis"
 export type KategoriMenu = "teh" | "jasuke" | "lainnya"
-export type Satuan = "gram" | "kg" | "ml" | "liter" | "pcs"
+export type TingkatGula = "kurang" | "normal" | "ekstra"
+export type Satuan = "gram" | "kg" | "ml" | "liter" | "pcs" | "porsi"
 
 export interface Pengguna {
   id: string
@@ -12,8 +20,6 @@ export interface Pengguna {
   peran: Peran
 }
 
-export type TingkatGula = "kurang" | "normal" | "ekstra"
-
 export interface Bahan {
   id: string
   nama: string
@@ -21,6 +27,7 @@ export interface Bahan {
   presisi: 0 | 1 | 2
   stokSaatIni: number
   stokMinimum: number
+  /** Toleransi selisih diturunkan dari jarak minStock ke criticalStock (backend tidak mengirim field terpisah). */
   toleransiSelisih: number
   status: StatusStok
   aktif: boolean
@@ -37,18 +44,21 @@ export interface Menu {
   id: string
   nama: string
   kategori: KategoriMenu
+  /** Backend hanya punya satu harga. Harga Shopee Food null berarti memakai harga toko. */
   harga: { toko: number; shopee_food: number | null }
   aktif: boolean
   sumberTakaran: "pic" | "asumsi"
   takaran: TakaranItem[]
+  /** Ketersediaan tidak dihitung di daftar PoS (hindari N+1); backend tetap menolak stok kurang. */
   tersedia: boolean
-  /** TODO(BACKEND-SYNC): foto menu belum tersedia di OpenAPI v1. */
   fotoUrl?: string
+  bisaAturGula: boolean
 }
 
+/** Payload simpan pesanan. Backend menghitung harga dan total sendiri. */
 export interface BuatPesananInput {
-  clientRequestId: string
   kanal: Kanal
+  metodePembayaran: MetodePembayaran
   items: { menuId: string; jumlah: number }[]
 }
 
@@ -60,11 +70,15 @@ export interface ItemPesanan {
   subtotal: number
 }
 
+export type StatusPesanan = "COMPLETED" | "CANCELLED"
+
 export interface Pesanan {
   id: string
   nomor: string
   shiftId: string
   kanal: Kanal
+  metodePembayaran: MetodePembayaran
+  status: StatusPesanan
   items: ItemPesanan[]
   total: number
   dibuatOleh: { id: string; nama: string }
@@ -72,7 +86,6 @@ export interface Pesanan {
 }
 
 export interface BarangMasukInput {
-  clientRequestId: string
   items: { bahanId: string; jumlah: number; catatan?: string }[]
 }
 
@@ -94,6 +107,8 @@ export interface Shift {
   dibukaOleh: { id: string; nama: string }
   dibukaPada: string
   ditutupPada?: string
+  omzet?: number
+  jumlahPesanan?: number
 }
 
 export interface PratinjauBukaShift {
@@ -105,9 +120,8 @@ export interface PratinjauBukaShift {
 }
 
 export interface TutupShiftInput {
-  stokFisik: { bahanId: string; jumlah: number; catatan?: string }[]
-  catatanShift?: string
-  durasiTutupDetik: number
+  /** OpenAPI hanya menerima counts:[{ingredientId,physicalStock}]. Catatan lokal tidak dikirim. */
+  stokFisik: { bahanId: string; jumlah: number }[]
 }
 
 export interface BarisStokShift {
@@ -149,7 +163,8 @@ export interface RingkasanRekapHarian {
   status: "lengkap" | "belum_lengkap"
   omzet: number
   jumlahPesanan: number
-  jumlahBahanBerselisih: number
+  /** Total selisih stok harian (bisa negatif); pengganti hitungan bahan berselisih yang tidak ada di DTO. */
+  selisihTotal: number
 }
 
 export interface RekapHarian {
@@ -157,6 +172,7 @@ export interface RekapHarian {
   status: "lengkap" | "belum_lengkap"
   omzet: number
   omzetPerKanal: Record<Kanal, number>
+  omzetPerPembayaran: Record<MetodePembayaran, number>
   jumlahPesanan: number
   perShift: RekapShift[]
   menuTerjual: { menuId: string; namaMenu: string; jumlah: number; omzet: number }[]
@@ -188,6 +204,8 @@ export interface Perkiraan {
     stokSaatIni: number
     saranBeli: number | null
   }[]
+  /** Evaluasi model ikut respons POST /forecast (backend tidak punya endpoint /forecast/metrics). */
+  evaluasi?: { model: MetrikModel[]; dampakFitur: DampakFitur[] }
 }
 
 export interface MetrikModel {

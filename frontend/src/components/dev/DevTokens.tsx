@@ -10,12 +10,12 @@ const TERANG = [
 ] as const
 
 const GELAP: [string, string][] = [
-  ["kertas", "#141a17"], ["kartu", "#1c2420"], ["tinta", "#eef1ec"], ["abu", "#a9b3ad"], ["garis", "#2e3833"], ["muted", "#252f2a"],
-  ["teh", "#e9a06f"], ["teh-tua", "#f3c3a1"], ["teh-muda", "#3a2418"], ["jagung", "#F4D026"], ["jagung-muda", "#3a3006"],
-  ["ok", "#4cc38a"], ["ok-muda", "#123826"], ["ok-teks", "#bdeed3"], ["bahaya", "#ff8a7a"], ["bahaya-muda", "#3d1712"],
-  ["warn", "#f0b35a"], ["warn-muda", "#3a2a0c"], ["info", "#8fb3ff"], ["info-muda", "#172645"],
-  ["shopee", "#ff9a66"], ["shopee-muda", "#3a1d10"], ["kat-teh", "#e9a06f"], ["kat-teh-muda", "#3a2418"],
-  ["kat-jasuke", "#e9c25a"], ["kat-jasuke-muda", "#3a3006"], ["kat-paket", "#8fb7e0"], ["kat-paket-muda", "#172b40"],
+  ["kertas", "#0F1513"], ["kartu", "#161F1C"], ["tinta", "#E6EFEA"], ["abu", "#96ABA3"], ["garis", "#293832"], ["muted", "#1E2A26"],
+  ["teh", "#65B84F"], ["teh-tua", "#76C761"], ["teh-muda", "#182B1E"], ["jagung", "#EAB849"], ["jagung-muda", "#292314"],
+  ["ok", "#43C59E"], ["ok-muda", "#152E28"], ["ok-teks", "#E6EFEA"], ["bahaya", "#E56B68"], ["bahaya-muda", "#2D1919"],
+  ["warn", "#EAB849"], ["warn-muda", "#292314"], ["info", "#8fb3ff"], ["info-muda", "#172645"],
+  ["shopee", "#ff9a66"], ["shopee-muda", "#3a1d10"], ["kat-teh", "#65B84F"], ["kat-teh-muda", "#182B1E"],
+  ["kat-jasuke", "#EAB849"], ["kat-jasuke-muda", "#292314"], ["kat-paket", "#8fb7e0"], ["kat-paket-muda", "#172b40"],
 ]
 
 const SKALA = [

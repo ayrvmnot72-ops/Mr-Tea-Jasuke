@@ -1,13 +1,11 @@
-import prisma from '../config/prisma.js';
 import { requestForecast } from '../integrations/aiClient.js';
 import ApiError from '../utils/ApiError.js';
 import { getJakartaDateString, getJakartaDayRange } from '../utils/date.js';
-import {
-  CHANNELS,
-  INFERENCE_TYPES,
-  MOVEMENT_TYPES,
-  ORDER_STATUS,
-} from '../utils/constants.js';
+import { CHANNELS, INFERENCE_TYPES } from '../utils/constants.js';
+import * as ingredientRepository from '../repositories/ingredient.repository.js';
+import * as stockRepository from '../repositories/stock.repository.js';
+import * as orderRepository from '../repositories/order.repository.js';
+import * as inferenceLogRepository from '../repositories/inferenceLog.repository.js';
 
 function addDaysToDateString(dateStr, days) {
   const base = new Date(`${dateStr}T00:00:00.000Z`);
@@ -32,30 +30,8 @@ export async function buildForecastPayload(historyDays = 14, requestedTargetDate
 
   // Ambil seluruh mutasi pemakaian (SALE) dan order COMPLETED dalam rentang waktu
   const [saleMovements, orders] = await Promise.all([
-    prisma.stockMovement.findMany({
-      where: {
-        type: MOVEMENT_TYPES.SALE,
-        createdAt: { gte: start, lte: end },
-      },
-      select: {
-        ingredientId: true,
-        quantity: true,
-        createdAt: true,
-      },
-    }),
-    prisma.order.findMany({
-      where: {
-        status: ORDER_STATUS.COMPLETED,
-        createdAt: { gte: start, lte: end },
-      },
-      select: {
-        channel: true,
-        createdAt: true,
-        items: {
-          select: { quantity: true },
-        },
-      },
-    }),
+    stockRepository.findSaleMovementsInRange(start, end),
+    orderRepository.findCompletedChannelsInRange(start, end),
   ]);
 
   // Kelompokkan pemakaian bahan per tanggal WIB
@@ -131,16 +107,14 @@ export async function generateForecast({ userId, targetDate }) {
   try {
     const { data: aiResponse, latencyMs } = await requestForecast(requestPayload);
 
-    const log = await prisma.inferenceLog.create({
-      data: {
-        type: INFERENCE_TYPES.FORECAST,
-        userId,
-        requestPayload,
-        responsePayload: aiResponse,
-        modelName: aiResponse.selectedModel || aiResponse.modelVersion || 'forecast-v1',
-        latencyMs,
-        status: 'SUCCESS',
-      },
+    const log = await inferenceLogRepository.create({
+      type: INFERENCE_TYPES.FORECAST,
+      userId,
+      requestPayload,
+      responsePayload: aiResponse,
+      modelName: aiResponse.selectedModel || aiResponse.modelVersion || 'forecast-v1',
+      latencyMs,
+      status: 'SUCCESS',
     });
 
     return {
@@ -149,17 +123,15 @@ export async function generateForecast({ userId, targetDate }) {
       inferenceLogId: log.id,
     };
   } catch (err) {
-    await prisma.inferenceLog.create({
-      data: {
-        type: INFERENCE_TYPES.FORECAST,
-        userId,
-        requestPayload,
-        responsePayload: {},
-        modelName: 'forecast-v1',
-        latencyMs: err.latencyMs || 0,
-        status: 'FAILED',
-        errorMessage: err.upstreamDetail || err.message,
-      },
+    await inferenceLogRepository.create({
+      type: INFERENCE_TYPES.FORECAST,
+      userId,
+      requestPayload,
+      responsePayload: {},
+      modelName: 'forecast-v1',
+      latencyMs: err.latencyMs || 0,
+      status: 'FAILED',
+      errorMessage: err.upstreamDetail || err.message,
     });
 
     throw err;

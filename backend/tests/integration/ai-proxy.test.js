@@ -148,6 +148,69 @@ describe('AI Proxy Integration (/api/v1/forecast & /api/v1/chat)', () => {
     });
   });
 
+  describe('GET /api/v1/stock/risk', () => {
+    it('mengembalikan 404 saat fitur prediksi risiko dinonaktifkan', async () => {
+      const previousFlag = env.features.stockRiskModel;
+      env.features.stockRiskModel = false;
+
+      try {
+        const res = await request(app)
+          .get('/api/v1/stock/risk')
+          .set('Authorization', `Bearer ${ownerToken}`);
+
+        expect(res.status).toBe(404);
+        expect(res.body.code).toBe(ERROR_CODES.FEATURE_DISABLED);
+        expect(mockRequestStockRisk).not.toHaveBeenCalled();
+      } finally {
+        env.features.stockRiskModel = previousFlag;
+      }
+    });
+
+    it('meneruskan payload stok ke FastAPI dan mencatat hasil risiko', async () => {
+      const previousFlag = env.features.stockRiskModel;
+      env.features.stockRiskModel = true;
+      const riskItems = [
+        {
+          ingredientId: 1,
+          ingredientCode: 'BHN-01',
+          ingredientName: 'Daun Teh',
+          currentStock: 2000,
+          riskLevel: 'WASPADA',
+          probability: 0.82,
+          modelVersion: 'risk-v1',
+        },
+      ];
+      mockRequestStockRisk.mockResolvedValueOnce({
+        latencyMs: 320,
+        data: riskItems,
+      });
+
+      try {
+        const res = await request(app)
+          .get('/api/v1/stock/risk')
+          .set('Authorization', `Bearer ${ownerToken}`);
+
+        expect(res.status).toBe(200);
+        expect(res.body.success).toBe(true);
+        expect(res.body.data).toEqual(riskItems);
+
+        const sentPayload = mockRequestStockRisk.mock.calls[0][0];
+        expect(sentPayload).toHaveProperty('targetDate');
+        expect(Array.isArray(sentPayload.ingredients)).toBe(true);
+        expect(Array.isArray(sentPayload.history)).toBe(true);
+
+        const log = await prisma.inferenceLog.findFirst({
+          where: { userId: ownerId, type: 'STOCK_RISK' },
+          orderBy: { createdAt: 'desc' },
+        });
+        expect(log.status).toBe('SUCCESS');
+        expect(log.responsePayload).toEqual(riskItems);
+      } finally {
+        env.features.stockRiskModel = previousFlag;
+      }
+    });
+  });
+
   describe('POST /api/v1/chat & GET /api/v1/chat/history', () => {
     const testSessionId = 'sess-integration-test-001';
 

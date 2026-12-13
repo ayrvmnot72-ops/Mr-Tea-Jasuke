@@ -8,6 +8,7 @@ from app.llm.base import LLMError
 
 class FakeLLM:
     name = "GEMINI"
+    model = "gemini-fake"
 
     def __init__(self, jawaban="Jawaban palsu.", error=None):
         self.jawaban = jawaban
@@ -78,6 +79,7 @@ def test_di_luar_konteks_ditolak_tanpa_llm(client, llm):
     assert body["refused"] is True
     assert body["intent"] is None
     assert body["provider"] is None
+    assert body["model"] is None
     assert body["sessionId"] == "s1"
     assert llm.calls == []
 
@@ -90,6 +92,7 @@ def test_cek_stok_memakai_data_context(client, llm):
     assert body["intent"] == "CEK_STOK"
     assert body["refused"] is False
     assert body["provider"] == "GEMINI"
+    assert body["model"] == "gemini-fake"
     assert isinstance(body["latencyMs"], int)
     assert body["sources"][0]["type"] == "DATABASE"
     assert "2000" in llm.calls[0][0]
@@ -100,6 +103,8 @@ def test_cek_stok_tanpa_data_dijawab_tidak_tersedia(client, llm):
     assert "tidak tersedia" in body["answer"].lower()
     assert body["intent"] == "CEK_STOK"
     assert body["sources"] == []
+    assert body["provider"] is None
+    assert body["model"] is None
     assert llm.calls == []
 
 
@@ -134,7 +139,8 @@ def test_history_diteruskan_ke_llm(client, llm):
     assert llm.calls[0][1] == history
 
 
-def test_sop_tanpa_dokumen_dijawab_tidak_tahu(client, llm):
+def test_sop_tanpa_dokumen_dijawab_tidak_tahu(client, llm, monkeypatch):
+    monkeypatch.setattr("app.chat.service.retrieve", lambda q, k=3: [])
     body = post(client, "Cara tutup shift gimana?").json()
     assert body["intent"] == "SOP_PANDUAN"
     assert "tidak" in body["answer"].lower()
@@ -149,3 +155,12 @@ def test_llm_gagal_503_model_unavailable(client):
     assert r.status_code == 503
     assert r.json()["code"] == "MODEL_UNAVAILABLE"
     assert r.json()["detail"]
+
+
+def test_error_tak_terduga_500_terstruktur(client):
+    client.app.dependency_overrides[chat_router.get_provider] = lambda: FakeLLM(error=RuntimeError("boom"))
+    r = post(client, "Stok daun teh tinggal berapa?", STOK)
+    assert r.status_code == 500
+    assert r.json()["code"] == "INTERNAL_ERROR"
+    assert r.json()["detail"]
+    assert "boom" not in r.text

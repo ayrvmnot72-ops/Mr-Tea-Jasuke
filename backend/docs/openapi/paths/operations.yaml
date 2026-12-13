@@ -144,7 +144,7 @@
 /orders/{id}/cancel:
   post:
     tags: [Orders (PoS)]
-    summary: Batalkan pesanan, kembalikan stok bahan baku dalam satu transaksi DB (Khusus OWNER)
+    summary: Batalkan pesanan & kembalikan stok bahan baku dalam satu transaksi DB (selama shift masih OPEN)
     parameters:
       - in: path
         name: id
@@ -165,17 +165,14 @@
                       $ref: '../components.yaml#/schemas/Order'
       '401':
         $ref: '../components.yaml#/responses/Unauthorized'
-      '403':
-        $ref: '../components.yaml#/responses/Forbidden'
       '404':
         $ref: '../components.yaml#/responses/NotFound'
       '409':
-        description: Pesanan sudah dibatalkan atau shift-nya sudah CLOSED
+        description: Pesanan sudah dibatalkan atau shift terkait sudah CLOSED
         content:
           application/json:
             schema:
               $ref: '../components.yaml#/schemas/ErrorResponse'
-
 /stock:
   get:
     tags: [Stock]
@@ -288,6 +285,19 @@
         schema:
           type: string
           enum: [SALE, INCOMING, ADJUSTMENT]
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
     responses:
       '200':
         description: Riwayat mutasi stok
@@ -299,9 +309,15 @@
                 - type: object
                   properties:
                     data:
-                      type: array
-                      items:
-                        $ref: '../components.yaml#/schemas/StockMovement'
+                      type: object
+                      required: [items, pagination]
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '../components.yaml#/schemas/StockMovement'
+                        pagination:
+                          $ref: '../components.yaml#/schemas/Pagination'
       '401':
         $ref: '../components.yaml#/responses/Unauthorized'
       '403':
@@ -310,22 +326,19 @@
 /stock/daily:
   get:
     tags: [Stock]
-    summary: Log stok harian per bahan (padanan 5_log_stok_harian_bahan) (Khusus OWNER)
+    summary: Log stok harian per bahan (stok awal, masuk, terpakai, fisik akhir, selisih)
     parameters:
       - in: query
         name: date
-        required: true
+        required: false
+        description: Tanggal rekap format YYYY-MM-DD (default hari ini Asia/Jakarta)
         schema:
           type: string
           format: date
-          example: '2026-09-01'
-      - in: query
-        name: ingredientId
-        schema:
-          type: integer
+          example: '2026-12-10'
     responses:
       '200':
-        description: Stok awal, masuk, pemakaian, stok akhir sistem/fisik, selisih, dan status per bahan
+        description: Ringkasan stok harian seluruh bahan baku aktif
         content:
           application/json:
             schema:
@@ -334,23 +347,51 @@
                 - type: object
                   properties:
                     data:
-                      type: array
-                      items:
-                        $ref: '../components.yaml#/schemas/DailyStockLog'
+                      type: object
+                      properties:
+                        date:
+                          type: string
+                          format: date
+                        shiftsCount:
+                          type: integer
+                        items:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              ingredientId:
+                                type: integer
+                              code:
+                                type: string
+                              name:
+                                type: string
+                              unit:
+                                type: string
+                              openingStock:
+                                type: number
+                              incomingStock:
+                                type: number
+                              usedStock:
+                                type: number
+                              expectedStock:
+                                type: number
+                              physicalStock:
+                                type: number
+                              difference:
+                                type: number
       '400':
         $ref: '../components.yaml#/responses/BadRequest'
       '401':
         $ref: '../components.yaml#/responses/Unauthorized'
-      '403':
-        $ref: '../components.yaml#/responses/Forbidden'
 
 /stock/risk:
   get:
     tags: [Stock]
-    summary: Prediksi risiko out-of-stock per bahan (opsional T13, di balik feature flag stockRiskModel)
+    summary: Prediksi risiko out-of-stock per bahan aktif
+    description: Membutuhkan FEATURE_STOCK_RISK_MODEL=true dan layanan AI tersedia.
     responses:
       '200':
-        description: Daftar risiko stok per bahan dari FastAPI
+        description: Prediksi risiko per bahan
         content:
           application/json:
             schema:
@@ -365,18 +406,11 @@
       '401':
         $ref: '../components.yaml#/responses/Unauthorized'
       '404':
-        description: Fitur dinonaktifkan (kode FEATURE_DISABLED)
-        content:
-          application/json:
-            schema:
-              $ref: '../components.yaml#/schemas/ErrorResponse'
+        description: Fitur dinonaktifkan
+      '429':
+        description: Batas permintaan AI tercapai
       '503':
-        description: Layanan AI tidak tersedia (kode AI_UNAVAILABLE); fitur stok lain tetap berjalan
-        content:
-          application/json:
-            schema:
-              $ref: '../components.yaml#/schemas/ErrorResponse'
-
+        description: Layanan AI tidak tersedia
 /shifts:
   get:
     tags: [Shifts & Recaps]

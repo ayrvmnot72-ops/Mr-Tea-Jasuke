@@ -1,8 +1,12 @@
-import prisma from '../config/prisma.js';
 import ApiError from '../utils/ApiError.js';
 import { ERROR_CODES, MOVEMENT_TYPES, ORDER_STATUS } from '../utils/constants.js';
 import { getJakartaDayRange } from '../utils/date.js';
 import { formatIngredient } from './ingredient.service.js';
+import * as orderRepository from '../repositories/order.repository.js';
+import * as shiftRepository from '../repositories/shift.repository.js';
+import * as menuRepository from '../repositories/menu.repository.js';
+import * as ingredientRepository from '../repositories/ingredient.repository.js';
+import * as stockRepository from '../repositories/stock.repository.js';
 
 export function formatOrder(order) {
   return {
@@ -14,6 +18,8 @@ export function formatOrder(order) {
     status: order.status,
     totalAmount: order.totalAmount,
     cancelledAt: order.cancelledAt ?? null,
+    cancelledById: order.cancelledById ?? null,
+    cancelReason: order.cancelReason ?? null,
     createdAt: order.createdAt,
     items: (order.items ?? []).map((item) => ({
       id: item.id,
@@ -28,10 +34,7 @@ export function formatOrder(order) {
 }
 
 export async function createOrder({ channel, paymentMethod, items, userId }) {
-  const openShift = await prisma.shift.findFirst({
-    where: { status: 'OPEN' },
-    orderBy: { openedAt: 'desc' },
-  });
+  const openShift = await shiftRepository.findLatestOpen();
 
   if (!openShift) {
     throw ApiError.conflict(
@@ -48,19 +51,7 @@ export async function createOrder({ channel, paymentMethod, items, userId }) {
   }
 
   const menuItemIds = [...aggregatedItemsMap.keys()];
-  const menuItems = await prisma.menuItem.findMany({
-    where: {
-      id: { in: menuItemIds },
-      isActive: true,
-    },
-    include: {
-      recipes: {
-        include: {
-          ingredient: true,
-        },
-      },
-    },
-  });
+  const menuItems = await menuRepository.findActiveWithRecipesByIds(menuItemIds);
 
   if (menuItems.length !== menuItemIds.length) {
     const foundIds = new Set(menuItems.map((m) => m.id));
@@ -95,25 +86,41 @@ export async function createOrder({ channel, paymentMethod, items, userId }) {
     }
   }
 
-  const result = await prisma.$transaction(async (tx) => {
+  return orderRepository.runInTransaction(async (tx) => {
+    // Kunci shift lebih dulu: order tidak boleh menyelinap masuk ke shift yang sedang/baru ditutup
+    const shiftLocked = await shiftRepository.lockOpenById(openShift.id, tx);
+    if (!shiftLocked) {
+      throw ApiError.conflict(
+        'Tidak ada shift yang sedang OPEN. Buka shift terlebih dahulu sebelum mencatat pesanan.',
+        ERROR_CODES.SHIFT_NOT_OPEN
+      );
+    }
+
     const usedIngredientIds = [...ingredientUsageMap.keys()];
 
     if (usedIngredientIds.length > 0) {
-      const currentIngredients = await tx.ingredient.findMany({
-        where: { id: { in: usedIngredientIds } },
-      });
+      const currentIngredients = await ingredientRepository.findByIds(usedIngredientIds, tx);
 
       const ingredientMap = new Map(currentIngredients.map((ing) => [ing.id, ing]));
       const insufficient = [];
+      const inactive = [];
 
       for (const [ingredientId, requiredQty] of ingredientUsageMap.entries()) {
         const ing = ingredientMap.get(ingredientId);
         const available = ing ? Number(ing.currentStock) : 0;
-        if (!ing || !ing.isActive || available < requiredQty) {
+        if (ing && !ing.isActive) {
+          inactive.push(ing.name);
+        } else if (!ing || available < requiredQty) {
           insufficient.push(
             `${ing?.name ?? `ID ${ingredientId}`} (butuh ${requiredQty} ${ing?.unit ?? ''}, tersedia ${available} ${ing?.unit ?? ''})`.trim()
           );
         }
+      }
+
+      if (inactive.length > 0) {
+        throw ApiError.conflict(
+          `Menu tidak dapat dipesan karena bahan baku nonaktif: ${[...new Set(inactive)].join(', ')}. Aktifkan kembali bahan atau perbarui resep menu.`
+        );
       }
 
       if (insufficient.length > 0) {
@@ -121,8 +128,8 @@ export async function createOrder({ channel, paymentMethod, items, userId }) {
       }
     }
 
-    const createdOrder = await tx.order.create({
-      data: {
+    const createdOrder = await orderRepository.createWithItems(
+      {
         shiftId: openShift.id,
         createdById: userId,
         channel,
@@ -133,30 +140,20 @@ export async function createOrder({ channel, paymentMethod, items, userId }) {
           create: orderItemsData,
         },
       },
-      include: {
-        items: {
-          include: {
-            menuItem: {
-              select: { name: true },
-            },
-          },
-          orderBy: { id: 'asc' },
-        },
-      },
-    });
+      tx
+    );
 
-    for (const [ingredientId, requiredQty] of ingredientUsageMap.entries()) {
-      await tx.ingredient.update({
-        where: { id: ingredientId },
-        data: {
-          currentStock: {
-            decrement: requiredQty,
-          },
-        },
-      });
+    // Urut berdasarkan id bahan agar urutan lock konsisten antar transaksi
+    const sortedUsage = [...ingredientUsageMap.entries()].sort(([a], [b]) => a - b);
+    for (const [ingredientId, requiredQty] of sortedUsage) {
+      const ok = await ingredientRepository.decrementStockIfEnough(ingredientId, requiredQty, tx);
+      if (!ok) {
+        // Stok berubah oleh transaksi lain setelah pengecekan awal -> batalkan seluruh order
+        throw ApiError.conflict('Stok bahan baku tidak mencukupi (berubah saat pesanan diproses). Silakan coba lagi.');
+      }
 
-      await tx.stockMovement.create({
-        data: {
+      await stockRepository.createMovement(
+        {
           ingredientId,
           type: MOVEMENT_TYPES.SALE,
           quantity: -requiredQty,
@@ -165,21 +162,18 @@ export async function createOrder({ channel, paymentMethod, items, userId }) {
           note: `Penjualan Order #${createdOrder.id}`,
           createdById: userId,
         },
-      });
+        false,
+        tx
+      );
     }
 
-    await tx.shift.update({
-      where: { id: openShift.id },
-      data: {
-        totalRevenue: { increment: totalAmount },
-        totalOrders: { increment: 1 },
-      },
-    });
+    await shiftRepository.incrementMetrics(
+      openShift.id,
+      { revenueDelta: totalAmount, ordersDelta: 1 },
+      tx
+    );
 
-    const allActiveIngredients = await tx.ingredient.findMany({
-      where: { isActive: true },
-      orderBy: { id: 'asc' },
-    });
+    const allActiveIngredients = await ingredientRepository.findAllActive(tx);
 
     const lowStock = allActiveIngredients
       .map(formatIngredient)
@@ -200,8 +194,6 @@ export async function createOrder({ channel, paymentMethod, items, userId }) {
       lowStock,
     };
   });
-
-  return result;
 }
 
 export async function listOrders({
@@ -235,26 +227,7 @@ export async function listOrders({
   }
 
   const skip = (page - 1) * limit;
-
-  const [total, orders] = await prisma.$transaction([
-    prisma.order.count({ where }),
-    prisma.order.findMany({
-      where,
-      include: {
-        items: {
-          include: {
-            menuItem: {
-              select: { name: true },
-            },
-          },
-          orderBy: { id: 'asc' },
-        },
-      },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      skip,
-      take: limit,
-    }),
-  ]);
+  const { total, orders } = await orderRepository.findPaginated(where, { skip, take: limit });
 
   return {
     items: orders.map(formatOrder),
@@ -267,23 +240,81 @@ export async function listOrders({
 }
 
 export async function getOrderById(id) {
-  const order = await prisma.order.findUnique({
-    where: { id },
-    include: {
-      items: {
-        include: {
-          menuItem: {
-            select: { name: true },
-          },
-        },
-        orderBy: { id: 'asc' },
-      },
-    },
-  });
+  const order = await orderRepository.findById(id);
 
   if (!order) {
     throw ApiError.notFound('Pesanan tidak ditemukan');
   }
 
   return formatOrder(order);
+}
+
+export async function cancelOrder({ orderId, userId, userRole, reason }) {
+  const order = await orderRepository.findById(orderId);
+
+  if (!order) {
+    throw ApiError.notFound('Pesanan tidak ditemukan');
+  }
+
+  if (userRole !== 'OWNER' && order.createdById !== userId) {
+    throw ApiError.forbidden('Karyawan hanya dapat membatalkan pesanan yang dibuat sendiri');
+  }
+
+  // Pengecekan cepat di luar transaksi hanya untuk pesan error yang jelas;
+  // yang menjadi penentu adalah pengecekan bersyarat di dalam transaksi.
+  if (order.status === ORDER_STATUS.CANCELLED) {
+    throw ApiError.conflict('Pesanan ini sudah dibatalkan sebelumnya');
+  }
+
+  return orderRepository.runInTransaction(async (tx) => {
+    // 1. Kunci shift (urutan lock sama dengan createOrder/closeShift: shift -> bahan baku)
+    const shiftLocked = await shiftRepository.lockOpenById(order.shiftId, tx);
+    if (!shiftLocked) {
+      throw ApiError.conflict(
+        'Pesanan tidak dapat dibatalkan karena shift terkait sudah ditutup (CLOSED)'
+      );
+    }
+
+    // 2. Update bersyarat (status masih COMPLETED) agar dua cancel bersamaan tidak restock dua kali
+    const cancelledOrder = await orderRepository.markCancelledIfCompleted(
+      order.id,
+      { userId, reason },
+      tx,
+    );
+    if (!cancelledOrder) {
+      throw ApiError.conflict('Pesanan ini sudah dibatalkan sebelumnya');
+    }
+
+    // 3. Pulihkan stok sebesar mutasi SALE yang tercatat saat order dibuat (bukan dari resep saat ini,
+    //    karena resep bisa saja sudah diubah setelah order dibuat)
+    const saleMovements = await stockRepository.findSaleMovementsByOrderId(order.id, tx);
+
+    for (const sale of saleMovements) {
+      const restoreQty = Math.abs(Number(sale.quantity));
+
+      await ingredientRepository.incrementStock(sale.ingredientId, restoreQty, tx);
+
+      await stockRepository.createMovement(
+        {
+          ingredientId: sale.ingredientId,
+          type: MOVEMENT_TYPES.ADJUSTMENT,
+          quantity: restoreQty,
+          orderId: order.id,
+          shiftId: order.shiftId,
+          note: `Pembatalan Order #${order.id} (restock otomatis)`,
+          createdById: userId,
+        },
+        false,
+        tx
+      );
+    }
+
+    await shiftRepository.decrementMetrics(
+      order.shiftId,
+      { revenueDelta: order.totalAmount, ordersDelta: 1 },
+      tx
+    );
+
+    return formatOrder(cancelledOrder);
+  });
 }

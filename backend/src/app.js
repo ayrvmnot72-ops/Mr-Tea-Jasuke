@@ -6,8 +6,10 @@ import env from './config/env.js';
 import apiRoutes from './routes/index.js';
 import notFound from './middlewares/notFound.js';
 import errorHandler from './middlewares/errorHandler.js';
+import ApiError from './utils/ApiError.js';
 
 const app = express();
+app.set('trust proxy', 1);
 
 const allowedOrigins = env.corsOrigin.split(',').map((origin) => origin.trim());
 
@@ -18,7 +20,7 @@ app.use(
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-      return callback(new Error('Origin tidak diizinkan oleh kebijakan CORS'));
+      return callback(ApiError.forbidden('Origin tidak diizinkan oleh kebijakan CORS'));
     },
     credentials: true,
   }),

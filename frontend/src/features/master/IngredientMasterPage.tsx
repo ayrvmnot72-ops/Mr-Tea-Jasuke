@@ -127,8 +127,17 @@ function BahanForm({ bahan, onDone }: { bahan: Bahan | null; onDone: () => void 
   const [stokMinimum, toleransiSelisih, stokAwal] = watch(["stokMinimum", "toleransiSelisih", "stokAwal"])
   const onSubmit = handleSubmit((v) => {
     const t = toast.loading(bahan ? `Menyimpan ${v.nama}...` : `Menambahkan ${v.nama}...`)
+    const data = {
+      nama: v.nama,
+      satuan: v.satuan,
+      presisi: v.presisi,
+      stokMinimum: v.stokMinimum,
+      toleransiSelisih: v.toleransiSelisih,
+      takaran: [],
+      ...(bahan ? {} : { stokAwal: v.stokAwal }),
+    }
     simpan.mutate(
-      { id: bahan?.id, data: bahan ? { ...v, stokAwal: undefined } : v },
+      { id: bahan?.id, data },
       {
         onSuccess: (b) => {
           toast.success(bahan ? `${b.nama} diperbarui` : `${b.nama} ditambahkan`, { id: t })
@@ -154,7 +163,7 @@ function BahanForm({ bahan, onDone }: { bahan: Bahan | null; onDone: () => void 
           <Field label="Satuan" error={e.satuan?.message}>
             {(p) => (
               <NativeSelect {...p} {...register("satuan")} className="h-10">
-                {["gram", "kg", "ml", "liter", "pcs"].map((s) => <NativeSelectOption key={s} value={s}>{s}</NativeSelectOption>)}
+                {["gram", "kg", "ml", "liter", "pcs", "porsi"].map((s) => <NativeSelectOption key={s} value={s}>{s}</NativeSelectOption>)}
               </NativeSelect>
             )}
           </Field>

@@ -1,0 +1,6 @@
+{
+  "model": "gemini-embedding-2",
+  "dim": 768,
+  "jumlah": 33,
+  "chunks_sha256": "b99e36e4a854f10ec94c05d69454d4d28c04773e0323c928db189d3c59a70d7e"
+}
