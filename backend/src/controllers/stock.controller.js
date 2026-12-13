@@ -70,11 +70,28 @@ export async function getStockMovements(req, res, next) {
   }
 }
 
-export const getDailyStock = async (req, res, next) => {
+export async function getDailyStock(req, res, next) {
   try {
-    const data = await stockService.getDailyStockSummary(req.query);
-    return sendSuccess(res, { message: 'Ringkasan stok harian berhasil diambil', data });
+    const rows = await stockService.listDailyStock(req.query);
+
+    return sendSuccess(res, {
+      message: 'Log stok harian berhasil diambil',
+      data: rows,
+    });
   } catch (err) {
-    next(err);
+    return next(err);
   }
-};
+}
+
+export async function getStockRisk(_req, res, next) {
+  try {
+    const risks = await stockService.getStockRisk();
+
+    return sendSuccess(res, {
+      message: 'Prediksi risiko stok berhasil diambil',
+      data: risks,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}

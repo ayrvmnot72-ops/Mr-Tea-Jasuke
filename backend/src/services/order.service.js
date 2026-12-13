@@ -2,11 +2,7 @@ import ApiError from '../utils/ApiError.js';
 import { ERROR_CODES, MOVEMENT_TYPES, ORDER_STATUS } from '../utils/constants.js';
 import { getJakartaDayRange } from '../utils/date.js';
 import { formatIngredient } from './ingredient.service.js';
-import * as orderRepository from '../repositories/order.repository.js';
-import * as shiftRepository from '../repositories/shift.repository.js';
-import * as menuRepository from '../repositories/menu.repository.js';
-import * as ingredientRepository from '../repositories/ingredient.repository.js';
-import * as stockRepository from '../repositories/stock.repository.js';
+import { generateDailyRecap } from './recap.service.js';
 
 export function formatOrder(order) {
   return {
@@ -249,72 +245,92 @@ export async function getOrderById(id) {
   return formatOrder(order);
 }
 
-export async function cancelOrder({ orderId, userId, userRole, reason }) {
-  const order = await orderRepository.findById(orderId);
+/** Batalkan pesanan dan pulihkan persis pemakaian stok yang dicatat saat transaksi awal. */
+export async function cancelOrder(id, userId) {
+  return prisma.$transaction(async (tx) => {
+    const order = await tx.order.findUnique({
+      where: { id },
+      include: {
+        items: {
+          include: { menuItem: { select: { name: true } } },
+          orderBy: { id: 'asc' },
+        },
+      },
+    });
 
-  if (!order) {
-    throw ApiError.notFound('Pesanan tidak ditemukan');
-  }
-
-  if (userRole !== 'OWNER' && order.createdById !== userId) {
-    throw ApiError.forbidden('Karyawan hanya dapat membatalkan pesanan yang dibuat sendiri');
-  }
-
-  // Pengecekan cepat di luar transaksi hanya untuk pesan error yang jelas;
-  // yang menjadi penentu adalah pengecekan bersyarat di dalam transaksi.
-  if (order.status === ORDER_STATUS.CANCELLED) {
-    throw ApiError.conflict('Pesanan ini sudah dibatalkan sebelumnya');
-  }
-
-  return orderRepository.runInTransaction(async (tx) => {
-    // 1. Kunci shift (urutan lock sama dengan createOrder/closeShift: shift -> bahan baku)
-    const shiftLocked = await shiftRepository.lockOpenById(order.shiftId, tx);
-    if (!shiftLocked) {
-      throw ApiError.conflict(
-        'Pesanan tidak dapat dibatalkan karena shift terkait sudah ditutup (CLOSED)'
-      );
+    if (!order) throw ApiError.notFound('Pesanan tidak ditemukan');
+    if (order.status !== ORDER_STATUS.COMPLETED) {
+      throw ApiError.conflict('Pesanan sudah dibatalkan');
+    }
+    const orderShift = await tx.shift.findUnique({
+      where: { id: order.shiftId },
+      select: { id: true, status: true, date: true },
+    });
+    if (orderShift?.status === 'CLOSED') {
+      throw ApiError.conflict('Pesanan tidak dapat dibatalkan karena shift sudah ditutup');
     }
 
-    // 2. Update bersyarat (status masih COMPLETED) agar dua cancel bersamaan tidak restock dua kali
-    const cancelledOrder = await orderRepository.markCancelledIfCompleted(
-      order.id,
-      { userId, reason },
-      tx,
-    );
-    if (!cancelledOrder) {
-      throw ApiError.conflict('Pesanan ini sudah dibatalkan sebelumnya');
-    }
+    const saleMovements = await tx.stockMovement.findMany({
+      where: { orderId: id, type: MOVEMENT_TYPES.SALE },
+      orderBy: { id: 'asc' },
+    });
 
-    // 3. Pulihkan stok sebesar mutasi SALE yang tercatat saat order dibuat (bukan dari resep saat ini,
-    //    karena resep bisa saja sudah diubah setelah order dibuat)
-    const saleMovements = await stockRepository.findSaleMovementsByOrderId(order.id, tx);
+    // Conditional update mencegah dua request bersamaan mengembalikan stok dua kali.
+    const changed = await tx.order.updateMany({
+      where: { id, status: ORDER_STATUS.COMPLETED },
+      data: { status: ORDER_STATUS.CANCELLED, cancelledAt: new Date() },
+    });
+    if (changed.count !== 1) throw ApiError.conflict('Pesanan sudah dibatalkan');
 
     for (const sale of saleMovements) {
-      const restoreQty = Math.abs(Number(sale.quantity));
-
-      await ingredientRepository.incrementStock(sale.ingredientId, restoreQty, tx);
-
-      await stockRepository.createMovement(
-        {
+      const restoredQty = Math.abs(Number(sale.quantity));
+      await tx.ingredient.update({
+        where: { id: sale.ingredientId },
+        data: { currentStock: { increment: restoredQty } },
+      });
+      await tx.stockMovement.create({
+        data: {
           ingredientId: sale.ingredientId,
           type: MOVEMENT_TYPES.ADJUSTMENT,
-          quantity: restoreQty,
-          orderId: order.id,
+          quantity: restoredQty,
+          orderId: id,
           shiftId: order.shiftId,
-          note: `Pembatalan Order #${order.id} (restock otomatis)`,
+          note: `Pembatalan Order #${id}`,
           createdById: userId,
         },
-        false,
-        tx
-      );
+      });
     }
 
-    await shiftRepository.decrementMetrics(
-      order.shiftId,
-      { revenueDelta: order.totalAmount, ordersDelta: 1 },
-      tx
-    );
+    // Hitung ulang dari pesanan selesai agar shift tetap akurat meski ada pembatalan bersamaan.
+    const totals = await tx.order.aggregate({
+      where: { shiftId: order.shiftId, status: ORDER_STATUS.COMPLETED },
+      _sum: { totalAmount: true },
+      _count: { _all: true },
+    });
+    await tx.shift.update({
+      where: { id: order.shiftId },
+      data: {
+        totalRevenue: totals._sum.totalAmount ?? 0,
+        totalOrders: totals._count._all,
+      },
+    });
 
+    const recapDate = orderShift.date.toISOString().slice(0, 10);
+    const recapExists = await tx.dailyRecap.findUnique({
+      where: { date: new Date(`${recapDate}T00:00:00.000Z`) },
+      select: { id: true },
+    });
+    if (recapExists) await generateDailyRecap(recapDate, tx);
+
+    const cancelledOrder = await tx.order.findUnique({
+      where: { id },
+      include: {
+        items: {
+          include: { menuItem: { select: { name: true } } },
+          orderBy: { id: 'asc' },
+        },
+      },
+    });
     return formatOrder(cancelledOrder);
   });
 }

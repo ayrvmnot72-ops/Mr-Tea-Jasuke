@@ -7,6 +7,7 @@ import { ROLES } from '../utils/constants.js';
 import { aiLimiter } from '../middlewares/rateLimiter.js';
 import {
   createIncomingStockSchema,
+  listDailyStockSchema,
   listStockMovementsSchema,
   dailyStockSchema,
 } from '../validators/stock.validator.js';
@@ -20,10 +21,17 @@ router.get('/risk', aiLimiter, stockController.getStockRisk);
 router.get('/low', stockController.getLowStockItems);
 router.post('/incoming', validate(createIncomingStockSchema), stockController.recordIncomingStock);
 router.get(
+  '/daily',
+  requireRole(ROLES.OWNER),
+  validate(listDailyStockSchema),
+  stockController.getDailyStock
+);
+router.get('/risk', requireRole(ROLES.OWNER), stockController.getStockRisk);
+router.get(
   '/movements',
   requireRole(ROLES.OWNER),
   validate(listStockMovementsSchema),
   stockController.getStockMovements
 );
-router.get('/daily', validate(dailyStockSchema), stockController.getDailyStock);
+
 export default router;

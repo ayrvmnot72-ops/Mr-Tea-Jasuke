@@ -1,7 +1,6 @@
 import Joi from 'joi';
 import { MOVEMENT_TYPES } from '../utils/constants.js';
-
-const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+import { dateOnly } from './dateOnly.js';
 
 const incomingStockItemSchema = Joi.object({
   ingredientId: Joi.number().integer().positive().required().messages({
@@ -40,9 +39,7 @@ export const listStockMovementsSchema = {
       'number.integer': 'ingredientId harus berupa bilangan bulat',
       'number.positive': 'ingredientId harus lebih besar dari 0',
     }),
-    date: Joi.string().pattern(DATE_ONLY_REGEX).optional().messages({
-      'string.pattern.base': 'date harus berformat YYYY-MM-DD',
-    }),
+    date: dateOnly('date').optional(),
     type: Joi.string()
       .valid(...Object.values(MOVEMENT_TYPES))
       .optional()
@@ -52,11 +49,11 @@ export const listStockMovementsSchema = {
   }),
 };
 
-export const dailyStockSchema = {
+export const listDailyStockSchema = {
   query: Joi.object({
-    date: Joi.string()
-      .pattern(/^\d{4}-\d{2}-\d{2}$/)
-      .optional()
-      .messages({ 'string.pattern.base': 'Format date harus YYYY-MM-DD' }),
+    date: dateOnly('date').required().messages({
+      'any.required': 'date wajib diisi',
+    }),
+    ingredientId: Joi.number().integer().positive().optional(),
   }),
 };

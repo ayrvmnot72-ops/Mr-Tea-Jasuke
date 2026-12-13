@@ -1,7 +1,6 @@
 import Joi from 'joi';
 import { CHANNELS, PAYMENT_METHODS } from '../utils/constants.js';
-
-const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+import { dateOnly } from './dateOnly.js';
 
 const orderItemSchema = Joi.object({
   menuItemId: Joi.number().integer().positive().required().messages({
@@ -44,9 +43,7 @@ export const createOrderSchema = {
 
 export const listOrdersSchema = {
   query: Joi.object({
-    date: Joi.string().pattern(DATE_ONLY_REGEX).optional().messages({
-      'string.pattern.base': 'date harus berformat YYYY-MM-DD',
-    }),
+    date: dateOnly('date').optional(),
     shiftId: Joi.number().integer().positive().optional().messages({
       'number.base': 'shiftId harus berupa angka',
       'number.integer': 'shiftId harus berupa bilangan bulat',
@@ -85,17 +82,6 @@ export const orderIdParamSchema = {
       'number.integer': 'id pesanan harus berupa bilangan bulat',
       'number.positive': 'id pesanan harus lebih besar dari 0',
       'any.required': 'id pesanan wajib diisi',
-    }),
-  }),
-};
-
-export const cancelOrderSchema = {
-  params: orderIdParamSchema.params,
-  body: Joi.object({
-    reason: Joi.string().trim().min(1).max(500).required().messages({
-      'string.empty': 'reason wajib diisi',
-      'string.max': 'reason maksimal 500 karakter',
-      'any.required': 'reason wajib diisi',
     }),
   }),
 };
