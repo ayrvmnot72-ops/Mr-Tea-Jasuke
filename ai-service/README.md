@@ -37,6 +37,7 @@ python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-chat.txt pytest uvicorn
 
 export GEMINI_API_KEY=...
+export AI_SERVICE_TOKEN=...   # wajib; request /chat harus membawa header X-Service-Token yang sama
 ```
 
 `app/main.py` sudah mendaftarkan router chat dan memuat classifier saat startup.
