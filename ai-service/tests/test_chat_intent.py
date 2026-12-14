@@ -8,7 +8,7 @@ LABELS = {"sop_panduan", "cek_stok", "omzet_penjualan", "perkiraan_belanja", "di
 def test_metadata_sesuai_artefak():
     meta = classifier.metadata()
     assert set(meta["kelas"]) == LABELS
-    assert meta["versi"] == "v1"
+    assert meta["versi"] == "v2"
     assert meta["evaluasi"]["f1_macro_cv5"] > 0.8
 
 
