@@ -18,7 +18,10 @@ test.describe('shift', () => {
     await page.getByRole('button', { name: 'Mulai hitung stok' }).click();
     await expect(page.getByText(/\d+ dari \d+ bahan terisi/)).toBeVisible();
 
-    // Belum ada satu pun bahan diisi: wizard harus menolak lanjut dan tetap di langkah hitung stok.
+    // Auto-fill mengisi stok sistem; kosongkan satu input untuk cek validasi wajib isi.
+    await page.getByRole("textbox").first().clear();
+
+    // Belum semua bahan valid: wizard harus menolak lanjut dan tetap di langkah hitung stok.
     await page.getByRole('button', { name: 'Tinjau selisih' }).click();
     await expect(page.getByText('Masih ada bahan yang belum diisi')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Tinjau selisih' })).toBeVisible();

@@ -71,8 +71,8 @@ type Nada = "utama" | "sekunder" | "kritis"
 
 const GAYA_AKSI: Record<Nada, { kotak: string; ikon: string }> = {
   utama: { kotak: "border-teh bg-teh-muda hover:border-teh", ikon: "bg-teh text-primary-foreground" },
-  sekunder: { kotak: "border-mint/60 bg-mint-tint hover:border-mint", ikon: "bg-mint text-white" },
-  kritis: { kotak: "border-merah/60 bg-merah-tint hover:border-merah", ikon: "bg-merah text-white" },
+  sekunder: { kotak: "border-mint/60 bg-mint-tint hover:border-mint", ikon: "bg-mint text-primary-foreground" },
+  kritis: { kotak: "border-merah/60 bg-merah-tint hover:border-merah", ikon: "bg-merah text-primary-foreground" },
 }
 
 function AksiBesar({ to, icon: Icon, judul, ket, nada = "sekunder", tour }: { to: string; icon: React.ElementType; judul: string; ket: string; nada?: Nada; tour?: string }) {
