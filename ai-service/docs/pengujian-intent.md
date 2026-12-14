@@ -8,8 +8,8 @@ AI Service `/chat` · Penguji: Moh. Ferdinand Ramdhani (AE) · Tanggal uji: 2026
 |---|---|---|
 | Kualitas klasifikasi (F1-macro) | Notebook `notebooks/intent_baseline.ipynb` | **0,887** (CV 5-fold), **0,901** (holdout 20%) |
 | Fungsi artefak dan loader | `pytest` (`tests/test_chat_intent.py`) | **7 dari 7 lulus** |
-| Jawaban SOP + sitasi (30 pertanyaan) | `data/sop/pertanyaan_uji_sop.csv` | **Belum dijalankan** (pipeline RAG belum ada, target T10) |
-| Guardrails out-of-context (T11) | - | **Belum dibuat** |
+| Jawaban SOP + sitasi (30 pertanyaan) | `data/sop/pertanyaan_uji_sop.csv` | Sudah dijalankan, lihat `docs/pengujian-rag.md` |
+| Guardrails out-of-context (T11) | `tests/test_guardrails.py` | Sudah dibuat, lihat `docs/guardrails.md` |
 
 Kesimpulan singkat: classifier layak dipakai sebagai baseline. Angka ini batas bawah wajar karena korpus ditulis manual, belum dari ucapan karyawan sungguhan (lihat bagian 6).
 
@@ -150,9 +150,7 @@ Tes ini memastikan artefak dan loader berfungsi pada kalimat yang jelas. Tes ini
 
 | Item | Target | Kondisi |
 |---|---|---|
-| 30 pertanyaan uji SOP (26 harus dijawab dengan sitasi, 4 harus dijawab "tidak tahu") | T10, `tests/test_rag_answers.py` | Menunggu pipeline RAG (bersama Alfian) |
-| ≥10 skenario guardrail + input kosong ditolak | T11, `tests/test_guardrails.py` | Belum dibuat |
-| Endpoint `/chat` end-to-end | W14, `tests/test_chat*.py` | Belum dibuat |
+| Soal SOP baru yang belum dipakai menyetel retriever | T10, `tests/test_rag_answers.py` | 30 soal lama sudah diuji (`docs/pengujian-rag.md`); soal baru belum ada |
 | Uji dengan kalimat asli karyawan | W15 | Menunggu demo UMKM |
 
 ## 8. Untuk spreadsheet pengujian bersama
