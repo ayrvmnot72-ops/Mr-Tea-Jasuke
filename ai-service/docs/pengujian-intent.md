@@ -162,3 +162,20 @@ Baris yang bisa disalin:
 | T9-01 | Intent classifier | F1-macro CV-5, 407 kalimat, 5 kelas | 0,887 | Lulus (target: dilaporkan) |
 | T9-02 | Intent classifier | F1-macro holdout 20% | 0,901 | Lulus |
 | T9-03 | Artefak + loader | `pytest` `tests/test_chat_intent.py` (7 tes) | 7/7 lulus | Lulus |
+
+## 9. Classifier v2 (2026-12-14)
+
+Korpus v2 = v1 + 64 kalimat baru (`sumber = manual_ae_v2`): 38 `sop_panduan` yang memuat kata stok, perkiraan, risiko, catatan, serta pembeda untuk `cek_stok` (10), `perkiraan_belanja` (10), `omzet_penjualan` (5). Total 471 kalimat. Model dan hiperparameter sama dengan v1; dilatih ulang dengan `scripts/latih_intent_v2.py`. Artefak `intent_clf_v2.joblib/.json`; `app/intent/classifier.py` kini memuat v2 (v1 tetap ada untuk rollback).
+
+| Ukuran | v1 | v2 |
+|---|---|---|
+| F1-macro CV 5-fold | 0,887 | 0,921 |
+| F1-macro holdout 20% | 0,901 | 0,864 |
+| Soal SOP v2 diarahkan ke `sop_panduan` | 12 dari 16 | 15 dari 16 |
+| Soal SOP lama (26) gagal diarahkan | 4 | 2 (Q15, Q16) |
+
+Catatan jujur:
+- **Holdout turun** (0,901 → 0,864) walau CV naik. Pembagian holdout berbeda isi karena korpus berubah, dan 94 kalimat uji terlalu sedikit; selisih ini tidak bisa dianggap penurunan nyata maupun perbaikan nyata. Pegangan yang lebih stabil adalah CV.
+- **Soal SOP v2 tidak lagi murni belum terlihat.** Kalimat baru ditulis setelah melihat 4 kegagalan di soal itu. Saya membuang kalimat yang parafrasenya langsung dengan soal uji, tetapi kosakata bertopik sama tetap ada. Angka 15 dari 16 adalah batas atas; perlu soal baru yang ditulis orang lain (Agnetha) untuk uji bersih.
+- **Masih gagal:** SOP2-Q11 ("Bisakah saran jumlah beli bernilai minus?", confidence 0,29, jatuh ke `confidence_rendah`) dan SOP-Q15, SOP-Q16 dari soal lama.
+- Tidak ada regresi pada kalimat jelas (stok, omzet, belanja, tutup shift, di luar konteks).
