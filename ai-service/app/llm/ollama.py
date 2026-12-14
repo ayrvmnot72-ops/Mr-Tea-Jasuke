@@ -4,7 +4,7 @@ import httpx
 
 from app.llm.base import LLMError
 
-_TIMEOUT_S = 30
+_TIMEOUT_S = 90  # panggilan pertama ke model dingin di Colab bisa sekitar 52 detik
 
 
 class OllamaProvider:

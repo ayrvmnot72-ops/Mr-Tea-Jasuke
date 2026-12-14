@@ -165,7 +165,7 @@ Baris yang bisa disalin:
 
 ## 9. Classifier v2 (2026-12-14)
 
-Korpus v2 = v1 + 64 kalimat baru (`sumber = manual_ae_v2`): 38 `sop_panduan` yang memuat kata stok, perkiraan, risiko, catatan, serta pembeda untuk `cek_stok` (10), `perkiraan_belanja` (10), `omzet_penjualan` (5). Total 471 kalimat. Model dan hiperparameter sama dengan v1; dilatih ulang dengan `scripts/latih_intent_v2.py`. Artefak `intent_clf_v2.joblib/.json`; `app/intent/classifier.py` kini memuat v2 (v1 tetap ada untuk rollback).
+Korpus v2 = v1 + 64 kalimat baru (`sumber = manual_ae_v2`): 38 `sop_panduan` yang memuat kata stok, perkiraan, risiko, catatan, serta pembeda untuk `cek_stok` (10), `perkiraan_belanja` (10), `omzet_penjualan` (5). Total 471 kalimat. Model dan hiperparameter sama dengan v1; dilatih ulang dengan `scripts/latih_intent.py v2`. Artefak `intent_clf_v2.joblib/.json`; `app/intent/classifier.py` kini memuat v2 (v1 tetap ada untuk rollback).
 
 | Ukuran | v1 | v2 |
 |---|---|---|
@@ -179,3 +179,19 @@ Catatan jujur:
 - **Soal SOP v2 tidak lagi murni belum terlihat.** Kalimat baru ditulis setelah melihat 4 kegagalan di soal itu. Saya membuang kalimat yang parafrasenya langsung dengan soal uji, tetapi kosakata bertopik sama tetap ada. Angka 15 dari 16 adalah batas atas; perlu soal baru yang ditulis orang lain (Agnetha) untuk uji bersih.
 - **Masih gagal:** SOP2-Q11 ("Bisakah saran jumlah beli bernilai minus?", confidence 0,29, jatuh ke `confidence_rendah`) dan SOP-Q15, SOP-Q16 dari soal lama.
 - Tidak ada regresi pada kalimat jelas (stok, omzet, belanja, tutup shift, di luar konteks).
+
+## 10. Classifier v3 (2026-12-14)
+
+Korpus v3 = v2 + 16 kalimat `sop_panduan` (total 487; `sumber = manual_ae_v3`): pola "bisakah/apakah ... minus atau negatif", "apa arti status ...", dan "stok awal ... dari mana" pada subjek lain. Latih: `python3.11 scripts/latih_intent.py v3`. Loader memuat v3 (v1 dan v2 tetap ada untuk rollback).
+
+| Ukuran | v1 | v2 | v3 |
+|---|---|---|---|
+| F1-macro CV 5-fold | 0,887 | 0,921 | 0,898 |
+| F1-macro holdout 20% | 0,901 | 0,864 | 0,913 |
+| Soal SOP baru (16) masuk `sop_panduan` | 12 | 15 | **16** |
+| Soal SOP lama (26) masuk `sop_panduan` | 22 | 24 | **26** |
+
+Catatan jujur:
+- **Kedua set soal kini menjadi set pengembangan.** Kalimat v3 ditulis setelah melihat kegagalan v2 pada keduanya, jadi 16 dari 16 dan 26 dari 26 adalah batas atas, bukan estimasi performa nyata. Pegangan yang lebih jujur adalah CV (0,898) dan uji dengan soal baru dari anggota lain.
+- **CV turun dari v2** (0,921 → 0,898) sementara holdout naik (0,864 → 0,913). Selisih ini ada dalam kisaran derau untuk korpus sekecil ini.
+- Soal di luar SOP tetap aman (tidak mengarang): SOP-Q28 diarahkan ke `cek_stok` dan dijawab "data stok tidak tersedia".

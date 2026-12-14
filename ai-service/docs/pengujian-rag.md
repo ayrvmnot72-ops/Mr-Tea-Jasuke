@@ -114,3 +114,16 @@ Soal baru yang belum pernah dipakai menyetel retriever: `data/sop/pertanyaan_uji
 Kegagalan semuanya di classifier, bukan di retriever atau Gemini: Q03 (catatan barang masuk) ke `cek_stok`, Q10 (kolom Risiko habis) ke `perkiraan_belanja`, Q06 dan Q11 ditolak sebagai di luar konteks. Penyebabnya kata yang mirip intent lain (stok, perkiraan, minus). Q15 ditandai "TIDAK" oleh kata kunci, tetapi jawabannya benar (garam setelah mendidih); itu kelemahan kata kunci. Q17 dan Q18 ditolak sebagai di luar konteks, bukan dijawab "tidak tahu SOP"; keduanya aman.
 
 Angka 75% lebih jujur daripada 26 dari 26 pada soal lama. Perbaikan yang disarankan: tambah contoh `sop_panduan` yang memuat kata stok, perkiraan, dan catatan ke korpus intent v2 (setelah demo UMKM, dengan kalimat asli karyawan). Catatan lain: SOP-02 masih menulis pesanan belum bisa dibatalkan, padahal frontend sudah punya tombol batalkan pesanan; isi SOP perlu dicek ke Fitri dan Agnetha.
+
+## Uji ulang ujung ke ujung dengan classifier v3 (2026-12-14)
+
+Dijalankan dengan `scripts/uji_sop_v2.py` (opsi `UJI_JEDA_DETIK=6` agar tidak terkena batas laju Gemini). Jawaban dibaca manual.
+
+| Set | Dijawab benar dan bersitasi | Soal "tidak tahu" tidak mengarang |
+|---|---|---|
+| Soal baru (20) | **16 dari 16** (sebelumnya 12) | 4 dari 4 |
+| Soal lama (30) | **25 dari 26** (sebelumnya 22) | 4 dari 4 |
+
+Satu soal tersisa, SOP-Q23 (takaran teh tanpa tingkat gula): retriever selalu mengambil bagian "Tea" di urutan pertama, tetapi Gemini sesekali membalas `TIDAK_TAHU` (1 dari 6 pengulangan lewat `/chat`; 4 dari 4 saat dipanggil langsung). Ini kegagalan yang aman (tidak mengarang) dan bersifat acak, bukan salah arah classifier. Pada putaran pertama sebagian soal lama sempat gagal dengan "Asisten sedang tidak tersedia" karena batas laju Gemini pada banyak request beruntun, bukan karena logika.
+
+Catatan: kedua set kini menjadi set pengembangan (lihat `docs/pengujian-intent.md` bagian 10), sehingga angka ini adalah batas atas.

@@ -1,6 +1,6 @@
-"""Latih intent classifier v2 dari korpus v1 + tambahan (hiperparameter sama dengan notebook v1).
+"""Latih intent classifier dari korpus intent_corpus_<versi>.csv (hiperparameter sama dengan notebook v1).
 
-Dari folder ai-service/:  python3.11 scripts/latih_intent_v2.py
+Dari folder ai-service/:  python3.11 scripts/latih_intent.py [versi]
 """
 import hashlib, json, sys, warnings
 from datetime import date
@@ -17,9 +17,9 @@ from sklearn.model_selection import StratifiedKFold, cross_val_predict, train_te
 from sklearn.pipeline import FeatureUnion, Pipeline
 
 warnings.filterwarnings("ignore")
-SEED, VERSION = 42, "v2"
+SEED, VERSION = 42, (sys.argv[1] if len(sys.argv) > 1 else "v2")
 ROOT = Path(__file__).resolve().parent.parent
-CORPUS = ROOT / "data/intent_corpus/intent_corpus_v2.csv"
+CORPUS = ROOT / f"data/intent_corpus/intent_corpus_{VERSION}.csv"
 OUT = ROOT / "app/intent"
 
 df = pd.read_csv(CORPUS)
