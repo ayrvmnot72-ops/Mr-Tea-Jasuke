@@ -16,13 +16,13 @@ Di dalam `/chat`:
 2. Intent classifier (`app/intent`, TF-IDF + model linear) memberi label.
 3. Rute berdasarkan label:
 
-| Label classifier    | Intent di respons       | Perilaku                                                            |
-| ------------------- | ----------------------- | ------------------------------------------------------------------- |
-| `di_luar_konteks`   | `null`, `refused: true` | Penolakan sopan, **tanpa LLM**                                      |
+| Label classifier    | Intent di respons       | Perilaku                                                                                                               |
+| ------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `di_luar_konteks`   | `null`, `refused: true` | Penolakan sopan, **tanpa LLM**                                                                                         |
 | `sop_panduan`       | `SOP_PANDUAN`           | RAG: `retrieve()` → Gemini dengan sitasi; kosong atau tidak ada jawaban → "tidak tahu" (lihat `docs/pengujian-rag.md`) |
-| `cek_stok`          | `CEK_STOK`              | Gemini dengan data `context.stock`                                  |
-| `omzet_penjualan`   | `OMZET_PENJUALAN`       | Gemini dengan `todayRevenue`, `todayOrders`, `topMenu`              |
-| `perkiraan_belanja` | `PERKIRAAN_BELANJA`     | Gemini dengan `context.forecast`                                    |
+| `cek_stok`          | `CEK_STOK`              | Gemini dengan data `context.stock`                                                                                     |
+| `omzet_penjualan`   | `OMZET_PENJUALAN`       | Gemini dengan `todayRevenue`, `todayOrders`, `topMenu`                                                                 |
+| `perkiraan_belanja` | `PERKIRAAN_BELANJA`     | Gemini dengan `context.forecast`                                                                                       |
 
 Jika `context` tidak memuat data yang dibutuhkan intent, jawabannya "data tidak tersedia" dan LLM tidak dipanggil. Angka hanya boleh berasal dari `context`.
 
@@ -105,13 +105,13 @@ Input tidak valid tetap 422 dengan format default FastAPI (`detail` berupa list)
 
 ## Konfigurasi (environment variable)
 
-| Variabel         | Keterangan                                                                |
-| ---------------- | ------------------------------------------------------------------------- |
-| `GEMINI_API_KEY` | Wajib. Jangan di-hardcode atau di-commit. Tanpa ini `/chat` menjawab 503. |
-| `GEMINI_MODEL`   | Opsional, default `gemini-2.5-flash`.                                     |
-| `LLM_FALLBACK_ENABLED` | Opsional, default mati. `true` mengaktifkan fallback Gemini → Ollama. |
-| `OLLAMA_BASE_URL` | URL tunnel Ollama (mis. `https://xxx.trycloudflare.com`). Tanpa ini fallback dilewati walau flag aktif. |
-| `OLLAMA_MODEL`   | Opsional, default `qwen2.5:1.5b`.                                         |
+| Variabel               | Keterangan                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `GEMINI_API_KEY`       | Wajib. Jangan di-hardcode atau di-commit. Tanpa ini `/chat` menjawab 503.                               |
+| `GEMINI_MODEL`         | Opsional, default `gemini-2.5-flash`.                                                                   |
+| `LLM_FALLBACK_ENABLED` | Opsional, default mati. `true` mengaktifkan fallback Gemini → Ollama.                                   |
+| `OLLAMA_BASE_URL`      | URL tunnel Ollama (mis. `https://xxx.trycloudflare.com`). Tanpa ini fallback dilewati walau flag aktif. |
+| `OLLAMA_MODEL`         | Opsional, default `qwen2.5:1.5b`.                                                                       |
 
 ## Fallback Ollama (T14)
 
@@ -134,7 +134,7 @@ app/chat/router.py    APIRouter POST /chat, build_providers (flag fallback), get
 tests/test_chat.py    tes endpoint dengan provider palsu
 ```
 
-`main.py` belum ada (area Alfian). Router perlu didaftarkan di sana dengan `app.include_router(router)`.
+`app/main.py` sudah mendaftarkan router ini dengan `app.include_router(chat_router)` dan memuat classifier lewat `lifespan`.
 
 ## Cara menguji
 
@@ -147,14 +147,14 @@ cd ai-service
 
 Uji manual dengan Gemini asli lewat Swagger (`/docs`): jalankan app sementara yang hanya mendaftarkan router chat, set `GEMINI_API_KEY` lewat `export`, buka `http://localhost:8000/docs`, lalu **POST /chat → Try it out**.
 
-| Skenario                              | Hasil yang diharapkan                      |
-| ------------------------------------- | ------------------------------------------ |
-| Stok/omzet dengan `context`           | Dijawab Gemini, angka sesuai `context`     |
-| Stok/omzet tanpa `context`            | "Data tidak tersedia", tanpa LLM           |
-| Pertanyaan di luar konteks            | `refused: true`, `provider: null`          |
+| Skenario                              | Hasil yang diharapkan                                               |
+| ------------------------------------- | ------------------------------------------------------------------- |
+| Stok/omzet dengan `context`           | Dijawab Gemini, angka sesuai `context`                              |
+| Stok/omzet tanpa `context`            | "Data tidak tersedia", tanpa LLM                                    |
+| Pertanyaan di luar konteks            | `refused: true`, `provider: null`                                   |
 | Pertanyaan SOP                        | Dijawab dari SOP dengan baris `Sumber:`; di luar SOP → "tidak tahu" |
-| `message` kosong atau > 1000 karakter | 422                                        |
-| Tanpa `GEMINI_API_KEY`                | 503 `MODEL_UNAVAILABLE`                    |
+| `message` kosong atau > 1000 karakter | 422                                                                 |
+| Tanpa `GEMINI_API_KEY`                | 503 `MODEL_UNAVAILABLE`                                             |
 
 Hasil uji manual 2026-11-29 (Gemini asli, `gemini-2.5-flash`): `CEK_STOK` dijawab 2000 gram sesuai `context`, `latencyMs` sekitar 3,5–4,7 detik. Pertanyaan di luar konteks ditolak dalam beberapa milidetik. Tes otomatis: 21 lulus.
 

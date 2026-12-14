@@ -39,18 +39,10 @@ pip install -r requirements-chat.txt pytest uvicorn
 export GEMINI_API_KEY=...
 ```
 
-`app/main.py` (area Alfian) belum mendaftarkan router chat di repo ini. Untuk mencoba lokal, buat file sementara yang **tidak di-commit**:
-
-```python
-# dev_app.py
-from fastapi import FastAPI
-from app.chat.router import router
-app = FastAPI()
-app.include_router(router)
-```
+`app/main.py` sudah mendaftarkan router chat dan memuat classifier saat startup.
 
 ```bash
-uvicorn dev_app:app --port 8000      # lalu buka http://localhost:8000/docs
+uvicorn app.main:app --port 8000      # lalu buka http://localhost:8000/docs
 ```
 
 Contoh request:
