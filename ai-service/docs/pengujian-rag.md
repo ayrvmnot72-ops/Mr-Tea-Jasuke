@@ -85,3 +85,18 @@ Total ±21 dari 26 soal terjawab (sebelumnya 22 dengan TF-IDF yang disetel pada 
 - Ubah isi `data/sop/` ⇒ jalankan ulang `scripts/build_rag_index.py` dan komit index. `test_index_terkomit_sesuai_chunk_saat_ini` gagal bila lupa.
 - Perlu soal uji baru yang tidak dipakai menyetel apa pun untuk membandingkan FAISS dan TF-IDF secara adil.
 
+
+## Pemakaian memori (2026-12-14)
+
+Diukur dengan `scripts/ukur_ram_chat.py` di container `python:3.11-slim` berbatas 512 MB (kasus terberat: embedding gagal sehingga TF-IDF ikut dibangun, Gemini dipalsukan).
+
+| Tahap | RSS |
+|---|---|
+| fastapi + testclient | 46 MB |
+| import router chat (sklearn, faiss, genai) | 120 MB |
+| classifier dimuat | 131 MB |
+| indeks FAISS dimuat | 151 MB |
+| request SOP pertama (TF-IDF dibangun) | 176 MB |
+| setelah 40 request tambahan | 179 MB |
+
+Puncak proses 179 MB; `memory.peak` cgroup 250 MB (termasuk page cache). Sisa untuk `/forecast` sekitar 260 MB bila dihitung dari RSS puncak, lebih sempit bila Render menghitung cache. Belum diukur: panggilan Gemini yang berhasil, dan dependensi `/forecast` (milik Alfian) yang berjalan bersamaan.
