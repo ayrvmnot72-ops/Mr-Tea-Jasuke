@@ -195,3 +195,16 @@ Catatan jujur:
 - **Kedua set soal kini menjadi set pengembangan.** Kalimat v3 ditulis setelah melihat kegagalan v2 pada keduanya, jadi 16 dari 16 dan 26 dari 26 adalah batas atas, bukan estimasi performa nyata. Pegangan yang lebih jujur adalah CV (0,898) dan uji dengan soal baru dari anggota lain.
 - **CV turun dari v2** (0,921 → 0,898) sementara holdout naik (0,864 → 0,913). Selisih ini ada dalam kisaran derau untuk korpus sekecil ini.
 - Soal di luar SOP tetap aman (tidak mengarang): SOP-Q28 diarahkan ke `cek_stok` dan dijawab "data stok tidak tersedia".
+
+## 11. Perbandingan pada korpus final dan penyetelan hiperparameter (2026-12-14)
+
+Dijalankan dengan `scripts/bandingkan_intent.py v3` (korpus v3, 487 kalimat; seed 42). Skrip tidak menimpa artefak di `app/intent/`.
+
+Perbandingan 4 konfigurasi, pengaruh `class_weight`, dan penyetelan `C` tercatat lengkap di README AI (bagian "Evaluasi intent classifier"). Ringkasan:
+
+- F1-macro model terpilih: holdout 0,913, CV-5 0,898.
+- LinearSVC kata+karakter memberi CV-5 0,905 (selisih 0,007), tetapi Logistic Regression dipertahankan karena butuh probabilitas.
+- `class_weight=balanced`: holdout 0,913 dibanding 0,904 tanpa pembobotan; CV-5 sama (0,898).
+- `C` 1 sampai 100: CV-5 0,889 sampai 0,905, tanpa nilai yang konsisten lebih baik; C=10 dipertahankan.
+
+Tabel pada bagian 4.2 dihitung pada korpus awal dan tidak diperbarui.
