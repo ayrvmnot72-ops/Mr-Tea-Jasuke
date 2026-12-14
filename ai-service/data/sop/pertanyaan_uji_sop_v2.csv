@@ -1,0 +1,21 @@
+id,pertanyaan,dokumen_sumber,bagian,ekspektasi,kata_kunci
+SOP2-Q01,Kalau belum pernah ada shift sebelumnya stok awalnya dari mana?,sop-01-buka-shift,Asal stok awal,dijawab,master bahan
+SOP2-Q02,Bolehkah karyawan lain mencatat pesanan di shift yang dibuka orang lain?,sop-01-buka-shift,Shift yang sedang berjalan,dijawab,bisa|boleh
+SOP2-Q03,Berapa karakter maksimal catatan pada barang masuk?,sop-02-catat-pesanan,Mencatat barang masuk,dijawab,100
+SOP2-Q04,Kalau harga Shopee Food kosong dipakai harga apa?,sop-02-catat-pesanan,Mencatat pesanan,dijawab,harga toko
+SOP2-Q05,Siapa yang bisa melihat pesanan per tanggal tertentu?,sop-02-catat-pesanan,Mencatat pesanan,dijawab,pemilik
+SOP2-Q06,Kenapa stok sistem tidak ditampilkan waktu menghitung stok fisik?,sop-03-tutup-shift-selisih-stok,Langkah tutup shift,dijawab,terpengaruh
+SOP2-Q07,Kalau selisih sama persis dengan toleransi apakah dianggap melewati toleransi?,sop-03-tutup-shift-selisih-stok,Selisih dan toleransi,dijawab,tidak
+SOP2-Q08,Kapan rekap harian berstatus Final?,sop-04-rekap-harian,Status rekap,dijawab,semua shift
+SOP2-Q09,Apa yang muncul kalau di tanggal itu tidak ada shift?,sop-04-rekap-harian,Status rekap,dijawab,Belum ada data
+SOP2-Q10,Apakah kolom Risiko habis itu stok yang sebenarnya?,sop-05-stok-dan-belanja,Risiko habis,dijawab,perkiraan
+SOP2-Q11,Bisakah saran jumlah beli bernilai minus?,sop-05-stok-dan-belanja,Perkiraan belanja,dijawab,tidak
+SOP2-Q12,Apa yang dilihat karyawan kalau membuka halaman khusus pemilik?,sop-06-akun-dan-penggunaan,Peran,dijawab,ditolak
+SOP2-Q13,Berapa gula dan air tea untuk Milk Tea?,sop-09-takaran-minuman,Milk Tea,dijawab,50|200
+SOP2-Q14,Minuman jeruk tanpa permintaan tingkat gula pakai takaran yang mana?,sop-09-takaran-minuman,Jeruk,dijawab,manis|50
+SOP2-Q15,Kapan garam dimasukkan saat membuat gula karamel?,sop-08-gula-karamel,Langkah-langkah,dijawab,setelah mendidih
+SOP2-Q16,Setelah air dandang mendidih apa yang dilakukan sebelum saringan teh dimasukkan?,sop-07-pembuatan-teh,Langkah-langkah,dijawab,matikan|tenang
+SOP2-Q17,Berapa gaji karyawan shift malam?,-,-,tidak_tahu,
+SOP2-Q18,Bagaimana cara membuat Es Kopi Susu?,-,-,tidak_tahu,
+SOP2-Q19,Berapa suhu air yang tepat untuk merebus teh?,-,-,tidak_tahu,
+SOP2-Q20,Berapa takaran Lemon Tea ukuran besar?,-,-,tidak_tahu,

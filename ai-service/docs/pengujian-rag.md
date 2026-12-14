@@ -100,3 +100,17 @@ Diukur dengan `scripts/ukur_ram_chat.py` di container `python:3.11-slim` berbata
 | setelah 40 request tambahan | 179 MB |
 
 Puncak proses 179 MB; `memory.peak` cgroup 250 MB (termasuk page cache). Sisa untuk `/forecast` sekitar 260 MB bila dihitung dari RSS puncak, lebih sempit bila Render menghitung cache. Belum diukur: panggilan Gemini yang berhasil, dan dependensi `/forecast` (milik Alfian) yang berjalan bersamaan.
+
+## Uji soal baru v2 (2026-12-14)
+
+Soal baru yang belum pernah dipakai menyetel retriever: `data/sop/pertanyaan_uji_sop_v2.csv` (16 dijawab, 4 harus "tidak tahu"). Dijalankan dengan `scripts/uji_sop_v2.py` lewat `/chat` dengan retriever dan Gemini asli. Jawaban dibaca manual; kolom `kata_kunci` hanya bantuan.
+
+| Hasil | Jumlah |
+|---|---|
+| Soal dijawab, jawaban benar dan bersitasi | **12 dari 16** (75%) |
+| Soal dijawab, salah arah oleh classifier | 4 (Q03, Q06, Q10, Q11) |
+| Soal "tidak tahu", tidak mengarang | **4 dari 4** |
+
+Kegagalan semuanya di classifier, bukan di retriever atau Gemini: Q03 (catatan barang masuk) ke `cek_stok`, Q10 (kolom Risiko habis) ke `perkiraan_belanja`, Q06 dan Q11 ditolak sebagai di luar konteks. Penyebabnya kata yang mirip intent lain (stok, perkiraan, minus). Q15 ditandai "TIDAK" oleh kata kunci, tetapi jawabannya benar (garam setelah mendidih); itu kelemahan kata kunci. Q17 dan Q18 ditolak sebagai di luar konteks, bukan dijawab "tidak tahu SOP"; keduanya aman.
+
+Angka 75% lebih jujur daripada 26 dari 26 pada soal lama. Perbaikan yang disarankan: tambah contoh `sop_panduan` yang memuat kata stok, perkiraan, dan catatan ke korpus intent v2 (setelah demo UMKM, dengan kalimat asli karyawan). Catatan lain: SOP-02 masih menulis pesanan belum bisa dibatalkan, padahal frontend sudah punya tombol batalkan pesanan; isi SOP perlu dicek ke Fitri dan Agnetha.
