@@ -23,7 +23,7 @@ type Filter = "semua" | "hampir_habis" | "habis" | "aman"
 export default function StockPage() {
   const { data, isLoading, error, refetch } = useIngredients()
   const risk = useRisk()
-  const { pengguna } = useSession()
+  const { pengguna, isPemilik } = useSession()
   const [params, setParams] = useSearchParams()
 
   const filter = (params.get("filter") as Filter) || "semua"
@@ -37,7 +37,8 @@ export default function StockPage() {
     return !cari.trim() || b.nama.toLowerCase().includes(cari.trim().toLowerCase())
   })
   const risikoById = new Map((risk.data ?? []).map((r) => [r.bahanId, r]))
-  const tampilRisiko = flags.riskModel && risk.isSuccess
+  /** Endpoint /stock/risk khusus pemilik di backend, jadi karyawan tidak perlu memanggil atau melihatnya. */
+  const tampilRisiko = flags.riskModel && isPemilik && risk.isSuccess
 
   const kolom: Column<Bahan>[] = [
     { key: "nama", header: "Bahan", mobile: "title", cell: (b) => <span className="font-semibold">{b.nama}</span> },

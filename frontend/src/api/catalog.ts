@@ -101,16 +101,70 @@ export function useMovements(f: { bahanId?: string | null; tanggal?: string; jen
   })
 }
 
+export interface StockDailyItem {
+  ingredientId: number
+  code: string
+  name: string
+  unit: string
+  openingStock: number
+  incomingStock: number
+  usedStock: number
+  expectedStock: number
+  physicalStock: number | null
+  difference: number | null
+}
+
+export interface StockDaily {
+  date: string
+  shiftsCount: number
+  items: StockDailyItem[]
+}
+
+interface DailyStockLogDto {
+  date: string
+  ingredientId: number
+  ingredientCode: string
+  ingredientName: string
+  unit: string
+  openingStock: number
+  incomingStock: number
+  usedStock: number
+  closingStockSystem: number
+  closingStockPhysical: number | null
+  difference: number | null
+}
+
+/**
+ * Backend mengembalikan array DailyStockLog (bukan { date, shiftsCount, items } di OpenAPI).
+ * Bentuk objek tetap diterima supaya FE tidak pecah bila kontrak diselaraskan nanti.
+ */
+function mapStockDaily(data: DailyStockLogDto[] | StockDaily, tanggal: string): StockDaily {
+  if (Array.isArray(data)) {
+    return {
+      date: data[0]?.date ?? tanggal,
+      shiftsCount: 0,
+      items: data.map((d) => ({
+        ingredientId: d.ingredientId,
+        code: d.ingredientCode,
+        name: d.ingredientName,
+        unit: d.unit,
+        openingStock: d.openingStock,
+        incomingStock: d.incomingStock,
+        usedStock: d.usedStock,
+        expectedStock: d.closingStockSystem,
+        physicalStock: d.closingStockPhysical,
+        difference: d.difference,
+      })),
+    }
+  }
+  return data
+}
+
 export function useStockDaily(tanggal: string | undefined) {
   return useQuery({
     queryKey: qk.stockDaily(tanggal ?? ""),
     queryFn: () =>
-      http
-        .get<{ date: string; shiftsCount: number; items: { ingredientId: number; code: string; name: string; unit: string; openingStock: number; incomingStock: number; usedStock: number; expectedStock: number; physicalStock: number; difference: number }[] }>(
-          "/stock/daily",
-          { params: { date: tanggal } },
-        )
-        .then((r) => r.data),
+      http.get<DailyStockLogDto[] | StockDaily>("/stock/daily", { params: { date: tanggal } }).then((r) => mapStockDaily(r.data, tanggal!)),
     enabled: !!tanggal,
   })
 }

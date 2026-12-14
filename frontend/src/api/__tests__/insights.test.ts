@@ -35,13 +35,13 @@ describe("insights hooks menyesuaikan kontrak backend", () => {
     expect(result.current.data?.evaluasi?.model).toHaveLength(2)
   })
 
-  it("useForecast meneruskan historyDays bila diberikan", async () => {
+  it("useForecast tidak mengirim parameter apa pun (backend menolak historyDays)", async () => {
     const post = vi.spyOn(http, "post").mockResolvedValue({ data: forecastBody } as never)
     vi.spyOn(http, "get").mockResolvedValue({ data: [] } as never)
-    const { result } = renderHook(() => useForecast(30), { wrapper })
+    const { result } = renderHook(() => useForecast(), { wrapper })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(post).toHaveBeenCalledWith("/forecast", { historyDays: 30 })
-    expect(post.mock.calls[0][1]).not.toHaveProperty("targetDate")
+    expect(post).toHaveBeenCalledWith("/forecast", {})
+    expect(post.mock.calls[0][1]).not.toHaveProperty("historyDays")
   })
 
   it("useChatHistory membaca {items} dan menampilkan pertanyaan + jawaban berurutan kronologis", async () => {
