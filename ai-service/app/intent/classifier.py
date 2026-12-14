@@ -8,7 +8,7 @@ from typing import NamedTuple
 import joblib
 
 _DIR = Path(__file__).parent
-_NAMA = "intent_clf_v2"
+_NAMA = "intent_clf_v3"
 
 
 class IntentResult(NamedTuple):
