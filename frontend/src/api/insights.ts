@@ -91,7 +91,7 @@ export function useSendChat() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (b: { message: string; sessionId?: string }) =>
-      http.post<ChatResponseDto>("/chat", b, { timeout: 30_000 }).then((r) => r.data),
+      http.post<ChatResponseDto>("/chat", b, { timeout: 65_000 }).then((r) => r.data),
     onSuccess: (msg) => qc.invalidateQueries({ queryKey: qk.chat(msg.sessionId) }),
   })
 }

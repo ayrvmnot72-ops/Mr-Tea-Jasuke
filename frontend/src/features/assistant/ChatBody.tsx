@@ -81,11 +81,13 @@ export function ChatBody({ onReset, onClose }: { onReset: () => void; onClose?: 
         onError: (e) => {
           const err = toApiError(e)
           const galat =
-            err.status === 429
-              ? "Terlalu banyak pertanyaan, coba lagi sebentar lagi."
-              : err.isAiUnavailable || err.code === "TIMEOUT"
-                ? "Asisten sedang tidak tersedia. Fitur lain tetap bisa dipakai."
-                : err.message
+            err.status === 401 || err.status === 403
+              ? "Akses asisten ditolak. Periksa sesi masuk atau token layanan di server."
+              : err.status === 429
+                ? "Terlalu banyak pertanyaan, coba lagi sebentar lagi."
+                : err.isAiUnavailable || err.code === "TIMEOUT"
+                  ? "Asisten sedang tidak tersedia atau terlalu lama merespons. Fitur lain tetap bisa dipakai."
+                  : err.message
           setLokal((l) => l.map((x) => (x.id === id ? { ...x, status: "gagal", galat } : x)))
         },
       },
