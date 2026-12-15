@@ -98,7 +98,6 @@
   --input: var(--border-halus);
   --ring: var(--amber);
   --cta: var(--cta-bg);
-  --cta-foreground: var(--cta-foreground);
   --shadow-melayang: 0 4px 16px rgb(27 45 42 / 0.10);
 }
 
@@ -176,7 +175,6 @@
   --input: var(--border-halus);
   --ring: var(--amber);
   --cta: var(--cta-bg);
-  --cta-foreground: var(--cta-foreground);
 }
 
 @theme inline {
