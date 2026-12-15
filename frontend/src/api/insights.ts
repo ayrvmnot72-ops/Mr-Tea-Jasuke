@@ -17,15 +17,14 @@ import { qk } from "./query-keys"
 export { useRecaps, useRecap } from "./operations"
 
 /**
- * Perkiraan belanja: POST /forecast. Backend menyusun targetDate (H+1) sendiri,
- * jadi FE hanya mengirim historyDays opsional (1..60) dan tidak pernah mengirim targetDate.
+ * Perkiraan belanja: POST /forecast. Backend memakai target H+1 dan 14 hari riwayat,
+ * jadi FE tidak mengirim parameter apa pun (backend menolak `historyDays`).
  */
-export function useForecast(historyDays?: number) {
+export function useForecast() {
   return useQuery({
     queryKey: qk.forecast(),
     queryFn: async (): Promise<Perkiraan> => {
-      const body = historyDays ? { historyDays } : {}
-      const res = await http.post<ForecastResultDto>("/forecast", body)
+      const res = await http.post<ForecastResultDto>("/forecast", {})
       const bahan = await http.get<{ id: number; unit: string }[]>("/ingredients").then((r) => r.data)
       const byId = new Map(bahan.map((b) => [idBahan(b.id), { satuan: b.unit as Bahan["satuan"], presisi: 0 as const }]))
       return mapPerkiraan(res.data, byId as never)
@@ -82,6 +81,8 @@ export function useChatHistory(sesiId?: string) {
             .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id - b.id))
             .flatMap(mapPesanChat)
         }),
+    /** Backend mewajibkan sessionId; jangan memanggil tanpa sesi agar tidak muncul galat 400 di konsol. */
+    enabled: !!sesiId,
     retry: 1,
   })
 }
@@ -90,7 +91,7 @@ export function useSendChat() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (b: { message: string; sessionId?: string }) =>
-      http.post<ChatResponseDto>("/chat", b, { timeout: 30_000 }).then((r) => r.data),
+      http.post<ChatResponseDto>("/chat", b, { timeout: 65_000 }).then((r) => r.data),
     onSuccess: (msg) => qc.invalidateQueries({ queryKey: qk.chat(msg.sessionId) }),
   })
 }

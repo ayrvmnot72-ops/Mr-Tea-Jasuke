@@ -34,7 +34,7 @@ export function MenuPhoto({ id, fotoUrl, kategori, nama: _nama, className }: Pro
       )}
       {tampilIlustrasi && <KategoriIlustrasi kategori={kategori} className="size-full" />}
       {ilustrasiAi && (
-        <span className="absolute bottom-2 left-2 rounded bg-kartu/85 px-2 py-1 text-xs text-muted-foreground">
+        <span className="absolute bottom-2 left-2 rounded bg-kartu/85 px-2 py-1 text-xs font-medium text-foreground">
           Ilustrasi AI
         </span>
       )}

@@ -115,7 +115,8 @@ function GrafikPemakaian({ data }: { data: Perkiraan }) {
                 <XAxis dataKey="tanggal" tickFormatter={(t) => tanggalRingkas(t).split(", ")[1]} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={{ stroke: "var(--border)" }} interval="preserveStartEnd" minTickGap={18} />
                 <YAxis tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} width={48} tickFormatter={(v) => angka(v, 1)} />
                 <Tooltip
-                  contentStyle={{ borderRadius: 10, border: "1px solid var(--border)", fontSize: 13 }}
+                  contentStyle={{ backgroundColor: "var(--popover)", color: "var(--popover-foreground)", borderRadius: 10, border: "1px solid var(--border)", fontSize: 13 }}
+                  labelStyle={{ color: "var(--muted-foreground)" }}
                   labelFormatter={(t) => tanggalRingkas(String(t))}
                   formatter={(v, name) => [`${angka(Number(v), item?.presisi ?? 0)} ${item?.satuan ?? ""}`, name === "aktual" ? "Pemakaian" : "Perkiraan"]}
                 />

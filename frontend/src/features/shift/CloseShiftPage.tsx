@@ -59,18 +59,30 @@ function Wizard({ summary }: { summary: RekapShift }) {
   const fisik = useMemo(() => draft?.fisik ?? {}, [draft?.fisik])
   const catatan = useMemo(() => draft?.catatan ?? {}, [draft?.catatan])
 
+  const stokSistem = useMemo(() => Object.fromEntries(summary.stok.map((r) => [r.bahanId, String(r.tercatat)])), [summary.stok])
+
+  /** Isian otomatis dari stok sistem untuk baris yang belum disentuh; koreksi manual ditulis ke draft. */
+  const fisikEfektif = useMemo(() => {
+    const hasil: Record<string, string> = {}
+    for (const r of summary.stok) {
+      const manual = fisik[r.bahanId]
+      hasil[r.bahanId] = manual === undefined ? (stokSistem[r.bahanId] ?? "") : manual
+    }
+    return hasil
+  }, [fisik, summary.stok, stokSistem])
+
   const rows = useMemo(
     () =>
       summary.stok.map((row) => {
-        const galat = cekFisik(fisik[row.bahanId], row)
-        const nilai = galat ? null : parseAngka(fisik[row.bahanId], { presisi: row.presisi })
+        const galat = cekFisik(fisikEfektif[row.bahanId], row)
+        const nilai = galat ? null : parseAngka(fisikEfektif[row.bahanId], { presisi: row.presisi })
         const selisih = nilai === null ? null : selisihBahan(nilai, row.tercatat, row.presisi)
         const kat = kategoriSelisih(selisih, row.toleransi)
         const pesanServer = galatServer[row.bahanId]
         const butuhCatatan = kat === "lewat" || !!pesanServer
         return { row, galat, nilai, selisih, kat, butuhCatatan, pesanServer, catatanKosong: butuhCatatan && !(catatan[row.bahanId] ?? "").trim() }
       }),
-    [summary.stok, fisik, catatan, galatServer],
+    [summary.stok, fisikEfektif, catatan, galatServer],
   )
   const terisi = rows.filter((r) => !r.galat).length
   const semuaTerisi = terisi === rows.length
@@ -160,8 +172,8 @@ function Wizard({ summary }: { summary: RekapShift }) {
         <div>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <p className="flex items-center gap-1 text-sm">
-              Hitung isi rak, lalu tulis hasilnya.
-              <HelpTooltip istilah="Stok fisik">{ISTILAH.stokFisik} Angka sistem disembunyikan agar hitungan tidak terpengaruh.</HelpTooltip>
+              Hitung isi rak, lalu cocokkan angkanya.
+              <HelpTooltip istilah="Stok fisik">{ISTILAH.stokFisik} Angka sistem sudah terisi sebagai acuan dan tetap bisa diubah sesuai hitungan di rak.</HelpTooltip>
             </p>
             <p className="num text-sm font-semibold" aria-live="polite">{terisi} dari {rows.length} bahan terisi</p>
           </div>
@@ -171,7 +183,7 @@ function Wizard({ summary }: { summary: RekapShift }) {
           <ul className="grid gap-2 sm:grid-cols-2">
             {rows.map(({ row, galat }) => {
               const tampil = tampilGalat && galat
-              const ada = (fisik[row.bahanId] ?? "") !== ""
+              const ada = (fisikEfektif[row.bahanId] ?? "") !== ""
               return (
                 <li key={row.bahanId} className={cn("rounded-xl border bg-card p-3", tampil && "border-bahaya/60")}>
                   <Label htmlFor={`f-${row.bahanId}`} className="text-[0.95rem] font-semibold">{row.namaBahan}</Label>
@@ -181,7 +193,7 @@ function Wizard({ summary }: { summary: RekapShift }) {
                       inputMode="decimal"
                       enterKeyHint="next"
                       autoComplete="off"
-                      value={fisik[row.bahanId] ?? ""}
+                      value={fisikEfektif[row.bahanId] ?? ""}
                       onChange={(e) => {
                         setFisik(id, row.bahanId, e.target.value)
                         if (galatServer[row.bahanId]) setGalatServer(({ [row.bahanId]: _lama, ...sisa }) => sisa)
@@ -198,7 +210,7 @@ function Wizard({ summary }: { summary: RekapShift }) {
                   ) : ada && galat ? (
                     <p className="mt-1.5 text-sm text-warn">{galat}</p>
                   ) : ada ? (
-                    <p className="num mt-1.5 text-sm text-muted-foreground">{terbaca(fisik[row.bahanId] ?? "", { presisi: row.presisi, satuan: row.satuan })}</p>
+                    <p className="num mt-1.5 text-sm text-muted-foreground">{terbaca(fisikEfektif[row.bahanId] ?? "", { presisi: row.presisi, satuan: row.satuan })}</p>
                   ) : null}
                 </li>
               )
