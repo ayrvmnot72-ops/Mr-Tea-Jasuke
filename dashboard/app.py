@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import altair as alt
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -51,6 +52,38 @@ def muat_model_forecast():
 
 def format_rp(angka):
     return f"Rp{angka:,.0f}".replace(",", ".")
+
+
+SKALA_GRAS_HIJAU = ["#bbf7d0", "#4ade80", "#16a34a", "#166534", "#064e3b"]
+
+
+def buat_bar_gradien_hijau(
+    df, x_col, y_col, x_title, y_title, urutkan=False, format_y=",.0f"
+):
+    x_enc = alt.X(
+        f"{x_col}:N",
+        title=x_title,
+        sort="-y" if urutkan else None,
+        axis=alt.Axis(labelAngle=-25 if len(df) > 4 else 0),
+    )
+    return (
+        alt.Chart(df)
+        .mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5)
+        .encode(
+            x=x_enc,
+            y=alt.Y(f"{y_col}:Q", title=y_title),
+            color=alt.Color(
+                f"{y_col}:Q",
+                scale=alt.Scale(range=SKALA_GRAS_HIJAU),
+                legend=None,
+            ),
+            tooltip=[
+                alt.Tooltip(f"{x_col}:N", title=x_title),
+                alt.Tooltip(f"{y_col}:Q", title=y_title, format=format_y),
+            ],
+        )
+        .properties(height=340)
+    )
 
 
 menu_df, bahan_df, jual_df, uang_df, stok_df = muat_semua_data()
@@ -131,16 +164,64 @@ with tab1:
 
     st.subheader("Tren Omset & Pendapatan Bersih Harian")
     if len(uang_f) > 0:
-        grafik_uang = uang_f.set_index("tanggal")[["total_omset_kotor_rp", "pendapatan_bersih_rp"]]
-        grafik_uang.columns = ["Omset Kotor (Rp)", "Pendapatan Bersih (Rp)"]
-        st.line_chart(grafik_uang)
+        grafik_uang = (
+            uang_f[["tanggal", "total_omset_kotor_rp", "pendapatan_bersih_rp"]]
+            .rename(
+                columns={
+                    "total_omset_kotor_rp": "Omset Kotor (Rp)",
+                    "pendapatan_bersih_rp": "Pendapatan Bersih (Rp)",
+                }
+            )
+            .melt(id_vars="tanggal", var_name="Kategori", value_name="Nilai")
+        )
+        garis_uang = (
+            alt.Chart(grafik_uang)
+            .mark_line(strokeWidth=2.5)
+            .encode(
+                x=alt.X("tanggal:T", title="Tanggal"),
+                y=alt.Y("Nilai:Q", title="Nominal (Rp)"),
+                color=alt.Color(
+                    "Kategori:N",
+                    scale=alt.Scale(
+                        domain=["Omset Kotor (Rp)", "Pendapatan Bersih (Rp)"],
+                        range=["#065f46", "#22c55e"],
+                    ),
+                    legend=alt.Legend(orient="top", title=None),
+                ),
+            )
+        )
+        titik_uang = (
+            alt.Chart(grafik_uang)
+            .mark_circle(size=55)
+            .encode(
+                x="tanggal:T",
+                y="Nilai:Q",
+                color=alt.Color(
+                    "Nilai:Q",
+                    scale=alt.Scale(range=SKALA_GRAS_HIJAU),
+                    legend=None,
+                ),
+                tooltip=[
+                    alt.Tooltip("tanggal:T", title="Tanggal"),
+                    alt.Tooltip("Kategori:N", title="Kategori"),
+                    alt.Tooltip("Nilai:Q", title="Nominal (Rp)", format=",.0f"),
+                ],
+            )
+        )
+        st.altair_chart(
+            (garis_uang + titik_uang).resolve_scale(color="independent").properties(height=360),
+            alt="Tren omset kotor dan pendapatan bersih harian dalam gradien hijau",
+        )
 
         st.subheader("Perbandingan Pembayaran Cash vs QRIS")
         bayar_df = pd.DataFrame({
             "Metode": ["Cash", "QRIS"],
             "Total (Rp)": [uang_f["total_cash_rp"].sum(), uang_f["total_qris_rp"].sum()],
-        }).set_index("Metode")
-        st.bar_chart(bayar_df)
+        })
+        st.altair_chart(
+            buat_bar_gradien_hijau(bayar_df, "Metode", "Total (Rp)", "Metode", "Total (Rp)"),
+            alt="Perbandingan total pembayaran Cash dan QRIS",
+        )
 
 with tab2:
     st.subheader("10 Menu Terlaris (Berdasarkan Qty)")
@@ -151,24 +232,55 @@ with tab2:
             .sort_values("total_qty", ascending=False)
             .head(10)
         )
-        st.bar_chart(top_menu.set_index("nama_menu")["total_qty"])
-        st.dataframe(top_menu, use_container_width=True, hide_index=True)
+        st.altair_chart(
+            buat_bar_gradien_hijau(
+                top_menu, "nama_menu", "total_qty", "Menu", "Total Qty", urutkan=True
+            ),
+            alt="Sepuluh menu terlaris berdasarkan jumlah terjual",
+        )
+        st.dataframe(top_menu, width="stretch", hide_index=True)
 
         col_a, col_b = st.columns(2)
         with col_a:
             st.subheader("Omset per Shift")
-            per_shift = jual_f.groupby("shift")["total_rp"].sum()
-            st.bar_chart(per_shift)
+            per_shift = (
+                jual_f.groupby("shift", as_index=False)["total_rp"]
+                .sum()
+            )
+            st.altair_chart(
+                buat_bar_gradien_hijau(
+                    per_shift, "shift", "total_rp", "Shift", "Total Omset (Rp)"
+                ),
+                alt="Total omset per shift penjualan",
+            )
         with col_b:
             st.subheader("Transaksi per Kanal")
-            per_kanal = jual_f.groupby("kanal")["qty"].sum()
-            st.bar_chart(per_kanal)
+            per_kanal = (
+                jual_f.groupby("kanal", as_index=False)["qty"]
+                .sum()
+            )
+            st.altair_chart(
+                buat_bar_gradien_hijau(
+                    per_kanal, "kanal", "qty", "Kanal", "Total Qty", urutkan=True
+                ),
+                alt="Jumlah transaksi per kanal penjualan",
+            )
 
 with tab3:
     st.subheader("Distribusi Status Risiko Stok")
     if len(stok_f) > 0:
-        status_cnt = stok_f["status_risiko_stok"].value_counts()
-        st.bar_chart(status_cnt)
+        status_cnt = (
+            stok_f["status_risiko_stok"]
+            .value_counts()
+            .rename_axis("status_risiko_stok")
+            .reset_index(name="jumlah")
+        )
+        st.altair_chart(
+            buat_bar_gradien_hijau(
+                status_cnt, "status_risiko_stok", "jumlah", "Status Risiko", "Jumlah Hari", urutkan=True
+            ),
+            alt="Distribusi status risiko stok bahan baku",
+        )
 
         st.subheader("Ringkasan Pemakaian & Risiko per Bahan")
         ringkas_stok = (
@@ -182,7 +294,7 @@ with tab3:
         )
         ringkas_stok["rata_pakai_harian"] = ringkas_stok["rata_pakai_harian"].round(1)
         ringkas_stok["total_selisih_absolut"] = ringkas_stok["total_selisih_absolut"].round(1)
-        st.dataframe(ringkas_stok, use_container_width=True, hide_index=True)
+        st.dataframe(ringkas_stok, width="stretch", hide_index=True)
 
 with tab4:
     st.subheader("Evaluasi & Prediksi Kebutuhan Bahan Baku Besok (H+1)")
@@ -235,7 +347,7 @@ with tab4:
             })
 
         pred_df = pd.DataFrame(baris_pred)
-        st.dataframe(pred_df, use_container_width=True, hide_index=True)
+        st.dataframe(pred_df, width="stretch", hide_index=True)
 
         st.subheader("Perbandingan Metrik Model vs Baseline MA-7 (Data Test 1-13 Nov)")
-        st.dataframe(eval_df, use_container_width=True, hide_index=True)
+        st.dataframe(eval_df, width="stretch", hide_index=True)
