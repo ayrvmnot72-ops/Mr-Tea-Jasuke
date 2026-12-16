@@ -12,8 +12,8 @@ def cari_folder_data():
     # cek lokasi folder data_bersih baik saat dijalankan dari root repo maupun dari folder dashboard
     base = Path(__file__).resolve().parent
     kandidat = [
-        base.parent.parent,
         base.parent / "data" / "data_bersih",
+        base.parent.parent,
         base.parent / "modeling" / "data_bersih",
         Path("data/data_bersih"),
         Path("../data/data_bersih"),
@@ -21,19 +21,28 @@ def cari_folder_data():
     for p in kandidat:
         if (p / "4_rekap_keuangan_harian_clean.csv").exists():
             return p
+    for root in (base.parent, Path(".")):
+        for found in root.rglob("4_rekap_keuangan_harian_clean.csv"):
+            return found.parent
     return kandidat[0]
 
 
 def cari_folder_model(data_dir):
     base = Path(__file__).resolve().parent
     kandidat = [
+        data_dir / "models",
         base.parent / "modeling" / "data_bersih" / "models",
         base.parent / "data" / "data_bersih" / "models",
-        data_dir / "models",
+        base.parent / "data" / "data_bersih" / "Output_DS_Setelah_EDA_Ayu_A26-CS164" / "modeling" / "data_bersih" / "models",
+        Path("data/data_bersih/Output_DS_Setelah_EDA_Ayu_A26-CS164/modeling/data_bersih/models"),
+        Path("data/data_bersih/models"),
     ]
     for p in kandidat:
         if (p / "forecast_model_v1.json").exists():
             return p
+    for root in (base.parent, Path(".")):
+        for found in root.rglob("forecast_model_v1.json"):
+            return found.parent
     return kandidat[0]
 
 
